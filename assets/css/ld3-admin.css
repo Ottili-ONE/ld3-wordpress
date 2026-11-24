@@ -1,47 +1,41 @@
-.ld3-wrap h1 {
-    margin-bottom: 12px;
-}
+.ld3-wrap { margin-top: 20px; }
 
-.ld3-status-card {
-    background: #fff;
-    border: 1px solid #dcdcde;
-    border-left: 4px solid #2271b1;
-    padding: 20px;
-    margin: 0 0 20px;
-    max-width: 720px;
+/* Mini dashboard cards */
+.ld3-grid { display: flex; flex-wrap: wrap; gap: 18px; }
+.ld3-card {
+  background: #fff; border: 1px solid #dcdcde; border-radius: 6px;
+  padding: 20px; margin: 0 0 20px; flex: 1 1 320px; box-shadow: 0 1px 2px rgba(16,24,40,.06);
 }
+.ld3-card-ok { border-left: 4px solid #008a20; }
+.ld3-card-warn { border-left: 4px solid #dba617; }
+.ld3-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ld3-icon { font-size: 22px; color: #2271b1; }
+.ld3-card-head h2 { font-size: 16px; margin: 0; }
+.ld3-status-label { font-size: 20px; font-weight: 600; margin: 6px 0; }
+.ld3-status-detail { color: #50575e; margin: 0; }
+.ld3-muted { color: #50575e; font-size: 13px; }
+.ld3-muted a { color: #2271b1; }
 
-.ld3-status-summary {
-    font-size: 18px;
-    font-weight: 600;
-    margin-bottom: 8px;
+/* Wizard */
+.ld3-wizard-steps { margin: 0; padding: 0; list-style: none; }
+.ld3-wiz-done .ld3-wiz-num,
+.ld3-wiz-active .ld3-wiz-num {
+  display: inline-block; border-radius: 50%; width: 26px; height: 26px; line-height: 26px;
+  text-align: center; margin-right: 10px; font-weight: 600;
 }
+.ld3-wiz-done .ld3-wiz-num { background: #008a20; color: #fff; }
+.ld3-wiz-active .ld3-wiz-num { background: #2271b1; color: #fff; }
+.ld3-wiz-text { font-weight: 500; }
+.ld3-wiz-text small { display: block; font-weight: 400; color: #50575e; font-size: 12px; }
 
-.ld3-status-details p {
-    margin: 4px 0;
-    color: #50575e;
-    font-size: 13px;
-}
+/* Activity */
+.ld3-activity { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.ld3-activity th, .ld3-activity td { border-bottom: 1px solid #f0f0f1; padding: 8px 12px; text-align: left; font-size: 13px; }
+.ld3-time { color: #50575e; white-space: nowrap; }
+.ld3-activity-kind { display: inline-block; padding: 2px 8px; border-radius: 10px; background: #f0f6ff; font-weight: 500; font-size: 12px; }
+.ld3-activity-kind.info { background: #f0f0f1; color: #50575e; }
 
-.ld3-status-ok {
-    color: #008a20;
-}
-
-.ld3-status-err {
-    color: #d63638;
-}
-
-.ld3-settings-form {
-    background: #fff;
-    border: 1px solid #dcdcde;
-    padding: 20px;
-    max-width: 720px;
-}
-
-.ld3-settings-form .form-table td {
-    padding: 10px 0;
-}
-
-.ld3-wrap {
-    margin-top: 20px;
-}
+/* Readme */
+.ld3-readme h2, .ld3-readme h3 { margin: 1.2em 0 .4em; }
+.ld3-readme li { margin: 6px 0; }
+.ld3-readme .file-link { font-family: monospace; font-size: 14px; }
