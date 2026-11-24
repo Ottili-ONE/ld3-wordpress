@@ -1,6 +1,6 @@
 /**
  * LD3 Connector — Settings → LD3 Connector.
- * Localized config: { restBase, nonce, origin, loginUrl, i18n }
+ * Localized config: { restBase, nonce, origin, i18n }
  */
 (function () {
   'use strict';

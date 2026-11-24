@@ -3,7 +3,7 @@
  * Plugin Name:       LD3 Connector
  * Plugin URI:        https://github.com/Ottili-One/ld3-wordpress
  * Description:       Connect this WordPress site to LD3 (Ottili) without an Application Password. Settings live under Settings → LD3 Connector.
- * Version:           0.0.3
+ * Version:           0.0.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Ottili-ONE
@@ -20,14 +20,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** LD3 WordPress connector service (the BFF that exposes /wp-json/ld3/v1). */
-define( 'LD3_CONNECTOR_DEFAULT_ORIGIN', 'https://wordpress.ld3.ottili.one' );
+/**
+ * LD3 WordPress connector service (the BFF that exposes /wp-json/ld3/v1).
+ * Define LD3_CONNECTOR_DEFAULT_ORIGIN in wp-config.php to point a local dev site at localhost.
+ */
+if ( ! defined( 'LD3_CONNECTOR_DEFAULT_ORIGIN' ) ) {
+	define( 'LD3_CONNECTOR_DEFAULT_ORIGIN', 'https://wordpress.ld3.ottili.one' );
+}
 /** Platform front door for the OIDC login redirect. */
 define( 'LD3_CONNECTOR_PLATFORM_ORIGIN', 'https://platform.ottili.one' );
 /** Keycloak / identity authority behind the Platform (informational). */
 define( 'LD3_CONNECTOR_AUTH_ORIGIN', 'https://auth.ottili.one' );
 
-define( 'LD3_CONNECTOR_VERSION', '0.0.3' );
+define( 'LD3_CONNECTOR_VERSION', '0.0.4' );
 define( 'LD3_CONNECTOR_FILE', __FILE__ );
 define( 'LD3_CONNECTOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LD3_CONNECTOR_URL', plugin_dir_url( __FILE__ ) );
