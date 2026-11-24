@@ -24,23 +24,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Silence when accessed directly from a browser or outside of WordPress.
 }
 
+define( 'LD3_CONNECTOR_VERSION', '1.0.0' );
+define( 'LD3_CONNECTOR_FILE', __FILE__ );
+define( 'LD3_CONNECTOR_DIR', plugin_dir_path( __FILE__ ) );
+define( 'LD3_CONNECTOR_URL', plugin_dir_url( __FILE__ ) );
+
 /**
- * Load the plugin main class.
+ * Load plugin classes.
  */
 function ld3_connector_load_plugin() {
-	require_once plugin_dir_path( __FILE__ ) . 'includes/class-ld3-connector.php';
+	require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-api-client.php';
+	require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-translations.php';
+	require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-connector.php';
 }
 add_action( 'plugins_loaded', 'ld3_connector_load_plugin', 0 );
 
-/**
- * Fire the plugin load action once classes are available.
- *
- * @since 1.0.0
- */
 function ld3_connector_init() {
-	if ( ! function_exists( 'ld3_connector_get_instance' ) ) {
-		return;
+	if ( class_exists( 'LD3_Connector' ) ) {
+		LD3_Connector::get_instance();
 	}
-	LD3_Connector::get_instance();
 }
 add_action( 'plugins_loaded', 'ld3_connector_init', 999 );
+
+register_activation_hook( __FILE__, function () {
+	add_option( 'ld3_connector_ld3_platform_origin', 'https://ld3.ottili.dev' );
+	add_option( 'ld3_connector_activity_log', array() );
+} );

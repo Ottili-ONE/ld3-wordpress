@@ -1,41 +1,35 @@
-.ld3-wrap { margin-top: 20px; }
-
-/* Mini dashboard cards */
-.ld3-grid { display: flex; flex-wrap: wrap; gap: 18px; }
-.ld3-card {
-  background: #fff; border: 1px solid #dcdcde; border-radius: 6px;
-  padding: 20px; margin: 0 0 20px; flex: 1 1 320px; box-shadow: 0 1px 2px rgba(16,24,40,.06);
-}
-.ld3-card-ok { border-left: 4px solid #008a20; }
+/* LD3 Connector — mini dashboard */
+.ld3-wrap { max-width: 1180px; }
+.ld3-subtitle { color: #50575e; font-size: 14px; margin: -6px 0 20px; }
+.ld3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.ld3-card { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 20px; margin: 0 0 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.ld3-card-ok { border-left: 4px solid #00a32a; }
 .ld3-card-warn { border-left: 4px solid #dba617; }
-.ld3-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.ld3-icon { font-size: 22px; color: #2271b1; }
-.ld3-card-head h2 { font-size: 16px; margin: 0; }
-.ld3-status-label { font-size: 20px; font-weight: 600; margin: 6px 0; }
-.ld3-status-detail { color: #50575e; margin: 0; }
-.ld3-muted { color: #50575e; font-size: 13px; }
-.ld3-muted a { color: #2271b1; }
-
+.ld3-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ld3-card-head .ld3-icon { font-size: 22px; width: 22px; height: 22px; color: #2271b1; }
+.ld3-card-head h2 { margin: 0; font-size: 16px; }
+.ld3-status-label { font-size: 22px; font-weight: 700; margin: 4px 0 8px; }
+.ld3-status-label.ld3-ok { color: #00a32a; }
+.ld3-status-label.ld3-warn, .ld3-status-label.ld3-err { color: #b32d2e; }
+.ld3-status-detail { color: #50575e; margin: 0 0 12px; }
+.ld3-muted { color: #646970; font-size: 13px; }
+.ld3-steps { margin: 0; padding-left: 20px; }
+.ld3-steps li { margin: 6px 0; color: #3c434a; }
 /* Wizard */
-.ld3-wizard-steps { margin: 0; padding: 0; list-style: none; }
-.ld3-wiz-done .ld3-wiz-num,
-.ld3-wiz-active .ld3-wiz-num {
-  display: inline-block; border-radius: 50%; width: 26px; height: 26px; line-height: 26px;
-  text-align: center; margin-right: 10px; font-weight: 600;
-}
-.ld3-wiz-done .ld3-wiz-num { background: #008a20; color: #fff; }
-.ld3-wiz-active .ld3-wiz-num { background: #2271b1; color: #fff; }
-.ld3-wiz-text { font-weight: 500; }
-.ld3-wiz-text small { display: block; font-weight: 400; color: #50575e; font-size: 12px; }
-
+.ld3-wizard-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+.ld3-wizard-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 6px; background: #f6f7f7; }
+.ld3-wizard-steps li.ld3-wiz-done { background: #edfaef; }
+.ld3-wizard-steps li.ld3-wiz-active { background: #f0f6fc; }
+.ld3-wiz-num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: #2271b1; color: #fff; flex: 0 0 28px; }
+.ld3-wiz-done .ld3-wiz-num { background: #00a32a; }
+.ld3-wiz-text { font-weight: 600; }
+.ld3-wiz-text small { display: block; font-weight: 400; color: #646970; font-size: 12px; margin-top: 2px; }
 /* Activity */
-.ld3-activity { width: 100%; border-collapse: collapse; margin-top: 8px; }
-.ld3-activity th, .ld3-activity td { border-bottom: 1px solid #f0f0f1; padding: 8px 12px; text-align: left; font-size: 13px; }
-.ld3-time { color: #50575e; white-space: nowrap; }
-.ld3-activity-kind { display: inline-block; padding: 2px 8px; border-radius: 10px; background: #f0f6ff; font-weight: 500; font-size: 12px; }
-.ld3-activity-kind.info { background: #f0f0f1; color: #50575e; }
-
-/* Readme */
-.ld3-readme h2, .ld3-readme h3 { margin: 1.2em 0 .4em; }
-.ld3-readme li { margin: 6px 0; }
-.ld3-readme .file-link { font-family: monospace; font-size: 14px; }
+.ld3-activity { width: 100%; border-collapse: collapse; }
+.ld3-activity th, .ld3-activity td { padding: 8px 10px; border-bottom: 1px solid #f0f0f1; text-align: left; font-size: 13px; }
+.ld3-activity th { color: #50575e; font-weight: 600; }
+.ld3-time { white-space: nowrap; color: #646970; }
+.ld3-activity-kind { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #f0f0f1; color: #50575e; }
+.ld3-activity-kind.connected, .ld3-activity-kind.settings_saved { background: #edfaef; color: #007017; }
+.ld3-activity-kind.disconnected { background: #fcf0f1; color: #b32d2e; }
+.ld3-connect-btn.button-primary { font-size: 14px; padding: 4px 16px; height: auto; }

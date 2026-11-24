@@ -53,8 +53,10 @@ class LD3_Connector {
 		add_action( 'plugins_loaded', array( $this, 'register_textdomain' ), 15 );
 		add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_admin_settings' ) );
+		add_action( 'admin_init', array( $this, 'handle_admin_actions' ) );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
+		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
 		add_action( 'plugins_loaded', array( $this, 'hook_capabilities' ) );
 	}
 
@@ -129,6 +131,11 @@ class LD3_Connector {
 		if ( ! current_user_can( 'ld3_manage_options' ) ) {
 			return;
 		}
+		register_setting( 'ld3_connector_settings', self::OPTION_PREFIX . self::$option_platform_origin, array(
+			'type'              => 'string',
+			'sanitize_callback' => array( $this, 'sanitize_origin' ),
+			'default'           => self::LD3_ORIGIN_DEFAULT,
+		) );
 		add_settings_section(
 			'ld3_connector_wizard',
 			__( 'LD3 Connect wizard', 'ld3-connector' ),
@@ -152,6 +159,67 @@ class LD3_Connector {
 		if ( ! get_option( self::OPTION_PREFIX . 'first_visit', '0' ) ) {
 			update_option( self::OPTION_PREFIX . 'first_visit', '1' );
 		}
+	}
+
+	public function sanitize_origin( $value ) {
+		$value = esc_url_raw( trim( (string) $value ), array( 'http', 'https' ) );
+		return $value ? $value : self::LD3_ORIGIN_DEFAULT;
+	}
+
+	/**
+	 * Handle admin form actions: save settings, disconnect, clear log.
+	 */
+	public function handle_admin_actions() {
+		if ( ! is_admin() || ! current_user_can( 'ld3_manage_options' ) ) {
+			return;
+		}
+		// Save settings.
+		if ( isset( $_POST['ld3_save_settings'] ) && check_admin_referer( 'ld3_save_settings', 'ld3_settings_nonce' ) ) {
+			$origin = isset( $_POST['ld3_connector_origin'] ) ? $this->sanitize_origin( wp_unslash( $_POST['ld3_connector_origin'] ) ) : self::LD3_ORIGIN_DEFAULT;
+			update_option( self::OPTION_PREFIX . self::$option_platform_origin, $origin );
+			$this->log_activity( 'settings_saved', __( 'Settings saved', 'ld3-connector' ), $origin );
+			add_settings_error( 'ld3_connector', 'ld3_saved', __( 'Settings saved.', 'ld3-connector' ), 'updated' );
+		}
+		// Disconnect.
+		if ( isset( $_POST['ld3_disconnect'] ) && check_admin_referer( 'ld3_disconnect', 'ld3_disconnect_nonce' ) ) {
+			delete_option( self::OPTION_PREFIX . self::$option_session_id );
+			delete_option( self::OPTION_PREFIX . self::$option_company_id );
+			$this->log_activity( 'disconnected', __( 'Disconnected', 'ld3-connector' ), __( 'Local session cleared.', 'ld3-connector' ) );
+			add_settings_error( 'ld3_connector', 'ld3_disconnected', __( 'Disconnected from LD3 (local session cleared).', 'ld3-connector' ), 'updated' );
+		}
+		// Handle return from LD3 OIDC (best-effort: store company_id/session_id if passed as safe query params).
+		if ( isset( $_GET['page'] ) && strpos( sanitize_key( $_GET['page'] ), self::SLUG ) === 0 ) {
+			$company = isset( $_GET['ld3_company_id'] ) ? sanitize_text_field( wp_unslash( $_GET['ld3_company_id'] ) ) : '';
+			$session = isset( $_GET['ld3_session_id'] ) ? sanitize_text_field( wp_unslash( $_GET['ld3_session_id'] ) ) : '';
+			if ( $company && preg_match( '/^[A-Za-z0-9_.:-]{1,64}$/', $company ) ) {
+				update_option( self::OPTION_PREFIX . self::$option_company_id, $company );
+			}
+			if ( $session && preg_match( '/^[A-Za-z0-9_.:-]{1,256}$/', $session ) ) {
+				update_option( self::OPTION_PREFIX . self::$option_session_id, $session );
+				$this->log_activity( 'connected', __( 'Connected', 'ld3-connector' ), $company );
+			}
+		}
+	}
+
+	/** Append an event to the small activity log (capped). */
+	public function log_activity( $kind, $label, $detail = '' ) {
+		$log = (array) get_option( self::OPTION_PREFIX . 'activity_log', array() );
+		array_unshift( $log, array( 't' => gmdate( 'c' ), 'kind' => sanitize_key( $kind ), 'label' => (string) $label, 'detail' => (string) $detail ) );
+		update_option( self::OPTION_PREFIX . 'activity_log', array_slice( $log, 0, 50 ) );
+	}
+
+	/** Admin notices: first-visit nudge. */
+	public function admin_notices() {
+		if ( ! current_user_can( 'ld3_manage_options' ) ) return;
+		$screen = get_current_screen();
+		if ( $screen && strpos( $screen->id, self::SLUG ) !== false ) return;
+		if ( get_option( self::OPTION_PREFIX . 'welcome_dismissed' ) ) return;
+		if ( $this->has_session() ) return;
+		$url = esc_url( add_query_arg( 'page', self::SLUG, admin_url( 'options-general.php' ) ) );
+		echo '<div class="notice notice-info"><p>';
+		echo esc_html__( 'LD3 Connector is active. ', 'ld3-connector' );
+		echo '<a href="' . $url . '">' . esc_html__( 'Open the LD3 dashboard', 'ld3-connector' ) . '</a>';
+		echo '</p></div>';
 	}
 
 	public function render_wizard_intro() {
@@ -258,14 +326,16 @@ class LD3_Connector {
 	 * The mini dashboard.
 	 */
 	public function render_dashboard() {
+		if ( ! current_user_can( 'ld3_manage_options' ) ) return;
 		$status = $this->get_connection_status();
-		$notices = $this->get_dismissed_notices();
+		settings_errors( 'ld3_connector' );
 		?>
 		<div class="wrap ld3-wrap">
 			<h1><?php esc_html_e( 'LD3 Connector', 'ld3-connector' ); ?></h1>
-
+			<p class="ld3-subtitle"><?php esc_html_e( 'Connect your WordPress to LD3 (Ottili). Mini dashboard for settings and one-click redirect to LD3.', 'ld3-connector' ); ?></p>
 			<?php $this->render_status_cards( $status ); ?>
 			<?php $this->render_wizard( $status ); ?>
+			<?php $this->render_settings_card( $status ); ?>
 			<?php $this->render_activity( $status ); ?>
 		</div>
 		<?php
@@ -285,8 +355,11 @@ class LD3_Connector {
 				</div>
 				<div class="ld3-card-body">
 					<div class="ld3-status-label"><?php echo esc_html( $status['status_label'] ); ?></div>
-					<p class="ld3-status-detail"><?php echo esc_html( $status['detail'] ); ?></p>
-					<button type="button" class="button ld3-check-btn ld3-poll" data-nonce="<?php echo esc_attr( wp_create_nonce( 'ld3-check' ) ); ?>"><?php esc_html_e( 'Re-check', 'ld3-connector' ); ?></button>
+					<p class="ld3-status-detail"><?php echo esc_html( $status['status_detail'] ); ?></p>
+					<p>
+						<button type="button" class="button ld3-check-btn ld3-poll"><?php esc_html_e( 'Re-check', 'ld3-connector' ); ?></button>
+						<a href="<?php echo esc_url( $status['origin'] ); ?>" class="button button-primary" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Open LD3', 'ld3-connector' ); ?></a>
+					</p>
 				</div>
 			</div>
 
@@ -326,24 +399,49 @@ class LD3_Connector {
 							<span class="ld3-wiz-num">1</span><span class="ld3-wiz-text"><?php esc_html_e( 'Origin set', 'ld3-connector' ); ?><small><?php echo esc_html( $status['origin'] ); ?></small></span>
 						</li>
 						<li class="<?php echo ( $status['has_session'] ? 'ld3-wiz-done' : 'ld3-wiz-active' ); ?>">
-							<span class="ld3-wiz-num">2</span><span class="ld3-wiz-text"><?php esc_html_e( 'Connected via LD3 OAuth2', 'ld3-connector' ); ?><small><?php echo $status['company_id'] ? esc_html( $status['company_id'] ) : __( 'no company id yet', 'ld3-connector' ); ?></small></span>
+							<span class="ld3-wiz-num">2</span><span class="ld3-wiz-text"><?php esc_html_e( 'Connected via LD3 OAuth2', 'ld3-connector' ); ?><small><?php echo $status['company_id'] ? esc_html( $status['company_id'] ) : esc_html__( 'no company id yet', 'ld3-connector' ); ?></small></span>
 						</li>
 						<li class="<?php echo ( $status['connected'] ? 'ld3-wiz-done' : 'ld3-wiz-active' ); ?>">
 							<span class="ld3-wiz-num">3</span><span class="ld3-wiz-text"><?php esc_html_e( 'Status verified', 'ld3-connector' ); ?><small><?php echo esc_html( $status['status_label'] ); ?></small></span>
 						</li>
 					</ol>
-					<p class="ld3-muted"><?php esc_html_e( 'Click “Connect to LD3” below — you’ll be redirected through the LD3 OIDC door. After you authorize, you’ll land back here.', 'ld3-connector' ); ?></p>
+					<p class="ld3-muted"><?php esc_html_e( 'Click “Connect to LD3” — you’ll be redirected through the LD3 OIDC door. After you authorize, land back here and the status refreshes.', 'ld3-connector' ); ?></p>
 					<p>
-						<a href="<?php echo esc_url( $this->connect_to_ld3_url() ); ?>" class="button button-primary ld3-connect-wiz" data-redirect-url="<?php echo esc_attr( $this->connect_to_ld3_url() ); ?>">
+						<a href="<?php echo esc_url( $this->connect_to_ld3_url() ); ?>" class="button button-primary ld3-connect-btn" data-origin="<?php echo esc_attr( $status['origin'] ); ?>">
 							<?php esc_html_e( 'Connect to LD3', 'ld3-connector' ); ?>
 						</a>
 						<?php if ( $status['has_session'] ) : ?>
-							<a href="<?php echo esc_url( add_query_arg( 'page', self::SLUG, admin_url( 'options-general.php' ) ) ); ?>" class="button button-secondary">
-								<?php esc_html_e( 'Edit settings & status', 'ld3-connector' ); ?>
-							</a>
+						<form method="post" style="display:inline;margin-left:8px;">
+							<?php wp_nonce_field( 'ld3_disconnect', 'ld3_disconnect_nonce' ); ?>
+							<button type="submit" name="ld3_disconnect" value="1" class="button"><?php esc_html_e( 'Disconnect', 'ld3-connector' ); ?></button>
+						</form>
 						<?php endif; ?>
 					</p>
 				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/** Settings form card. */
+	private function render_settings_card( $status ) {
+		?>
+		<div class="ld3-card">
+			<div class="ld3-card-head"><span class="ld3-icon dashicons-admin-generic"></span><h2><?php esc_html_e( 'Settings', 'ld3-connector' ); ?></h2></div>
+			<div class="ld3-card-body">
+				<form method="post">
+					<?php wp_nonce_field( 'ld3_save_settings', 'ld3_settings_nonce' ); ?>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><label for="ld3_connector_origin"><?php esc_html_e( 'LD3 Platform origin', 'ld3-connector' ); ?></label></th>
+							<td>
+								<input type="url" name="ld3_connector_origin" id="ld3_connector_origin" class="regular-text code" value="<?php echo esc_attr( $status['origin'] ); ?>" placeholder="<?php echo esc_attr( self::LD3_ORIGIN_DEFAULT ); ?>" />
+								<p class="description"><?php esc_html_e( 'Base URL of the LD3 product. Default: https://ld3.ottili.dev', 'ld3-connector' ); ?></p>
+							</td>
+						</tr>
+					</table>
+					<p><button type="submit" name="ld3_save_settings" value="1" class="button button-primary"><?php esc_html_e( 'Save settings', 'ld3-connector' ); ?></button></p>
+				</form>
 			</div>
 		</div>
 		<?php
@@ -437,17 +535,25 @@ class LD3_Connector {
 	 * Enqueue admin assets.
 	 */
 	public function enqueue_admin_assets( $page ) {
-		$handle = self::SLUG;
-		$ver = filemtime( plugin_dir_path( __FILE__ ) . 'assets/js/ld3-admin.js' );
-		wp_enqueue_script( $handle, plugins_url( 'assets/js/ld3-admin.js', __FILE__ ), array( 'jquery', 'wp-i18n' ), $ver, true );
-		wp_enqueue_style( $handle . '-css', plugins_url( 'assets/css/ld3-admin.css', __FILE__ ), array(), $ver );
-		// Minimal i18n: PHP provides the strings.
-		if ( function_exists( 'wp_set_script_translations' ) ) {
-			wp_set_script_translations( $handle, self::SLUG );
-		}
-		if ( ! in_array( $page, array( self::SLUG, self::SLUG . '-settings', self::SLUG . '-activity', self::SLUG . '-about' ), true ) ) {
-			// Not needed, but harmless — the script is inert elsewhere.
-		}
+		$slug = self::SLUG;
+		$allowed = array( 'toplevel_page_' . $slug, $slug . '_page_' . $slug . '-settings', $slug . '_page_' . $slug . '-activity', $slug . '_page_' . $slug . '-about' );
+		// Also load on our own settings page id formats; be permissive for the main page.
+		if ( strpos( (string) $page, $slug ) === false ) return;
+		$ver = file_exists( plugin_dir_path( __FILE__ ) . 'assets/js/ld3-admin.js' ) ? (string) filemtime( plugin_dir_path( __FILE__ ) . 'assets/js/ld3-admin.js' ) : '1.0.0';
+		wp_enqueue_style( $slug . '-css', plugins_url( 'assets/css/ld3-admin.css', __FILE__ ), array(), $ver );
+		wp_enqueue_script( $slug, plugins_url( 'assets/js/ld3-admin.js', __FILE__ ), array(), $ver, true );
+		wp_localize_script( $slug, 'ld3Connector', array(
+			'restBase' => esc_url_raw( rest_url( self::REST_NAMESPACE . '/' ) ),
+			'nonce'    => wp_create_nonce( 'wp_rest' ),
+			'origin'   => $this->get_platform_origin(),
+			'connectUrl' => $this->connect_to_ld3_url(),
+			'i18n'     => array(
+				'checking'   => __( 'Checking…', 'ld3-connector' ),
+				'connected'  => __( 'Connected', 'ld3-connector' ),
+				'notConnected' => __( 'Not connected', 'ld3-connector' ),
+				'unreachable' => __( 'Could not reach LD3', 'ld3-connector' ),
+			),
+		) );
 	}
 
 	/** Connection status data. */

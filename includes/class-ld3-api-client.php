@@ -64,47 +64,34 @@ class LD3_API_Client {
 	 */
 	public function site_available() {
 		$url = $this->api_url( 'ld3/v1/site' );
+		$request = wp_remote_get( $url, array(
+			'timeout'    => $this->timeout,
+			'user-agent' => 'LD3-Connector-WordPress/1.0.0; ' . get_bloginfo( 'name' ),
+		) );
 
-		$request = wp_remote_get(
-			$url,
-			array(
-				'timeout'    => $this->timeout,
-				'user-agent' => 'LD3-Connector-WordPress/1.0.0; ' . get_bloginfo( 'name' ),
-			)
-		);
+		if ( is_wp_error( $request ) ) {
+			return array( 'connected' => false, 'last_checked_at' => gmdate( 'c' ), 'reason' => 'unreachable', 'detail' => $request->get_error_message() );
+		}
 
-		$this->guard_remote_error( $request );
-
-		$code = wp_remote_retrieve_response_code( $request );
+		$code = (int) wp_remote_retrieve_response_code( $request );
 		$body = wp_remote_retrieve_body( $request );
-
-		if ( 200 !== $code ) {
-			return array(
-				'connected'      => false,
-				'last_checked_at' => gmdate( 'c' ),
-				'reason'         => 'http_' . $code,
-			);
-		}
-
 		$data = json_decode( $body, true );
-		if ( ! is_array( $data ) ) {
+
+		// 200 with session = fully connected. 401/403 = LD3 reachable but this server call is unauthenticated (expected).
+		if ( 200 === $code && is_array( $data ) ) {
 			return array(
-				'connected'      => false,
+				'connected'       => true,
 				'last_checked_at' => gmdate( 'c' ),
-				'reason'         => 'invalid_json',
+				'has_session'     => ! empty( $data['has_session'] ),
+				'company_id'      => isset( $data['company_id'] ) ? (string) $data['company_id'] : '',
+				'origin'          => isset( $data['origin'] ) ? $data['origin'] : $this->base_url,
+				'reason'          => 'ok',
 			);
 		}
-
-		$has_session = ! empty( $data['has_session'] );
-		$company_id  = isset( $data['company_id'] ) ? (string) $data['company_id'] : '';
-
-		return array(
-			'connected'       => true,
-			'last_checked_at' => gmdate( 'c' ),
-			'has_session'     => $has_session,
-			'company_id'      => $company_id,
-			'origin'          => isset( $data['origin'] ) ? $data['origin'] : '',
-		);
+		if ( in_array( $code, array( 401, 403 ), true ) ) {
+			return array( 'connected' => true, 'last_checked_at' => gmdate( 'c' ), 'has_session' => false, 'company_id' => '', 'origin' => $this->base_url, 'reason' => 'reachable_auth_required' );
+		}
+		return array( 'connected' => false, 'last_checked_at' => gmdate( 'c' ), 'reason' => 'http_' . $code );
 	}
 
 	/**
