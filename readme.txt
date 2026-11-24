@@ -1,68 +1,75 @@
 === LD3 Connector ===
 Contributors: Ottili-ONE
-Tags: ld3, ottili, publishing, connector, dashboard
+Tags: ld3, ottili, wordpress, connector, publishing
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
 
-Connect your WordPress site to LD3 (Ottili). Mini dashboard with connection status, settings, and one-click redirect to LD3.
+Connect this WordPress site to LD3 without an Application Password. Settings → LD3 Connector.
 
 == Description ==
 
-The **LD3 Connector** connects a WordPress site with [LD3 by Ottili-ONE](https://ld3.ottili.dev). It provides a small admin dashboard to configure the LD3 origin, check the connection, and jump into LD3 with one click.
+The **LD3 Connector** connects a WordPress site to LD3 (Ottili). It replaces the manual **Application Password** setup: generate a connection token in WordPress, paste it into the LD3 WordPress connection, and LD3 can publish drafts to this site.
 
-= Features =
+The whole plugin is one small page under **Settings → LD3 Connector**.
 
-* **Mini dashboard** — connection status, LD3 origin, company/session state, and live re-check.
-* **Settings** — configure the LD3 Platform origin (default `https://ld3.ottili.dev`).
-* **One-click Connect to LD3** — redirects through LD3 OIDC login (`/v2/auth/oidc/login?return_to=...`) and returns to the dashboard.
-* **Disconnect** — clears local session/company identifiers.
-* **Activity log** — recent connection/settings events stored locally in WordPress options.
-* **REST endpoints** — `GET /wp-json/ld3/v1/site`, `GET /wp-json/ld3/v1/check`, `POST /wp-json/ld3/v1/connect`, `POST /wp-json/ld3/v1/disconnect` (admin-authenticated).
+= What it does =
+
+* Generates a **connection token** (stored only as a WordPress password hash) that LD3 uses as `ld3:<token>` instead of `user:application password`.
+* Lets you set the **LD3 base URL** (default `https://wordpress.ld3.ottili.one`).
+* Shows connection status and lets you revoke/replace the token at any time.
+* Provides a REST namespace `ld3/v1` (`site`, `check`, `verify`, `connect`, `disconnect`) for LD3 integration.
+
+Sign-in runs through the Ottili Platform (`https://platform.ottili.one`) with Keycloak behind `https://auth.ottili.one`.
 
 = Data handling =
 
-The plugin stores the configured LD3 origin and, when you connect, opaque session/company identifiers in WordPress options. It does not store LD3 passwords. No data is sent anywhere unless you click **Connect to LD3** or **Re-check**.
+The plugin stores the LD3 base URL, optional LD3 session/company identifiers, and a hash of the connection token. The token itself is shown once and never stored in plain text. No LD3 password is stored in WordPress.
 
 == Installation ==
 
-1. Upload the `ld3-wordpress` folder to `/wp-content/plugins/` (or install the ZIP).
-2. Activate **LD3 Connector** in **Plugins**.
-3. Open **LD3 Connector** in the admin menu.
-4. Confirm the LD3 Platform origin (default `https://ld3.ottili.dev`).
-5. Click **Connect to LD3** to authorize through LD3.
+1. Install the ZIP or copy `ld3-wordpress` into `/wp-content/plugins/`.
+2. Activate **LD3 Connector**.
+3. Go to **Settings → LD3 Connector**.
+4. Click **Generate connection token** and copy the value shown once.
+5. In LD3, set the WordPress connection secret to `ld3:<token>`.
 
 == Frequently Asked Questions ==
 
-= Where is the dashboard? =
+= Where do I find the plugin? =
 
-WordPress admin menu → **LD3 Connector**.
+**Settings → LD3 Connector** in the WordPress admin. There is no separate top-level menu.
 
-= What does “Connect to LD3” do? =
+= What replaces the Application Password? =
 
-It redirects your browser to LD3’s OIDC login and returns you to the WordPress dashboard after authorization.
+The generated connection token. LD3 sends it as `Authorization: Bearer <token>`; WordPress validates it against the stored hash and maps it to the admin user who created it.
 
-= Does this plugin store my LD3 password? =
+= Which hosts are used? =
 
-No. It stores only the configured origin and opaque local connection identifiers.
+LD3 base URL: `https://wordpress.ld3.ottili.one` (configurable). Platform/OIDC: `https://platform.ottili.one`. Identity provider (Keycloak): `https://auth.ottili.one`.
 
-= Is this compatible with LD3? =
+= Can I revoke access? =
 
-Yes. LD3 exposes the companion `/wp-json/ld3/v1/*` connector namespace for the LD3 WordPress Connector integration.
+Yes. **Revoke token** immediately invalidates it. **Replace token** invalidates the old one and creates a new one.
 
 == Screenshots ==
 
-1. LD3 Connector mini dashboard with connection status, settings and activity.
+1. Settings → LD3 Connector with connection status, token management and base URL.
 
 == Changelog ==
 
+= 1.1.0 =
+* Correct hosts (wordpress.ld3.ottili.one / platform.ottili.one / auth.ottili.one).
+* Moved to Settings submenu; simplified to a pure LD3↔WordPress connector.
+* Added a connection token that replaces the Application Password.
+
 = 1.0.0 =
-* Clean rebuild: mini dashboard, settings, connect/disconnect, activity log, ld3/v1 REST endpoints, WP.org-compliant structure.
+* Initial release.
 
 == Upgrade Notice ==
 
-= 1.0.0 =
-Clean rebuild of the LD3 Connector plugin.
+= 1.1.0 =
+Reconfigure under Settings → LD3 Connector and generate a connection token.
