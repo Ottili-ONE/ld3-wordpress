@@ -39,7 +39,7 @@ class LD3_Connector {
 	 * @return static
 	 */
 	public static function get_instance() {
-		if ( ! isset( self::$instance ) && is_wp_loaded() ) {
+		if ( ! isset( self::$instance ) ) {
 			self::$instance = new self();
 			self::$instance->init();
 		}
@@ -57,7 +57,9 @@ class LD3_Connector {
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
 		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
-		add_action( 'plugins_loaded', array( $this, 'hook_capabilities' ) );
+		// Map custom capability directly (init() already runs at plugins_loaded; adding another plugins_loaded hook would be too late).
+		add_filter( 'map_meta_cap', array( $this, 'map_ld3_cap' ), 10, 4 );
+		add_filter( 'user_has_cap', array( $this, 'filter_ld3_cap' ), 10, 4 );
 	}
 
 	/** Register a dynamic capability so the Connect button can use its own permission. */
@@ -66,17 +68,17 @@ class LD3_Connector {
 		add_filter( 'user_has_cap', array( $this, 'filter_ld3_cap' ) );
 	}
 
-	public function map_ld3_cap( $caps, $cap ) {
+	public function map_ld3_cap( $caps, $cap, $user_id = 0, $args = array() ) {
 		if ( 'ld3_manage_options' === $cap ) {
-			// Behave like a dynamic cap we check for in filter_ld3_cap — simply return true here.
 			return array( 'manage_options' );
 		}
 		return $caps;
 	}
 
-	public function filter_ld3_cap( $allcaps, $cap ) {
-		if ( 'ld3_manage_options' === $cap ) {
-			return $allcaps; // we keep this dynamic below in admin_init render path
+	public function filter_ld3_cap( $allcaps, $caps = array(), $args = array(), $user = null ) {
+		// Grant ld3_manage_options to anyone who can manage_options.
+		if ( ! empty( $allcaps['manage_options'] ) ) {
+			$allcaps['ld3_manage_options'] = true;
 		}
 		return $allcaps;
 	}
@@ -303,7 +305,7 @@ class LD3_Connector {
 	/** GET /ld3/v1/check — probe the LD3 origin. */
 	public function rest_check() {
 		$available = ( new LD3_API_Client( $this->get_platform_origin() ) )->site_available();
-		return new WP_REST_Response( array( 'origin' => $this->get_platform_origin(), ...$available ), 200 );
+		return new WP_REST_Response( array_merge( array( 'origin' => $this->get_platform_origin() ), $available ), 200 );
 	}
 
 	/** POST /ld3/v1/connect — store the LD3 site URL; LD3 calls it back on OAuth success. */
@@ -479,17 +481,24 @@ class LD3_Connector {
 	 */
 	public function get_activity_events() {
 		$log = (array) get_option( self::OPTION_PREFIX . 'activity_log', array() );
-		usort( $log, fn( $a, $b ) => strcmp( $b['t'], $a['t'] ) );
-		return array_slice( array_map( array( $this, 'activity_row' ), array_slice( $log, 0, 20 ) ), 0, 20 );
+		usort( $log, function ( $a, $b ) {
+			$ta = isset( $a['t'] ) ? (string) $a['t'] : '';
+			$tb = isset( $b['t'] ) ? (string) $b['t'] : '';
+			return strcmp( $tb, $ta );
+		} );
+		$log = array_slice( $log, 0, 20 );
+		return array_map( array( $this, 'activity_row' ), $log );
 	}
 
 	/** @param array $row @return array */
 	public function activity_row( $row ) {
+		$ts = isset( $row['t'] ) ? strtotime( $row['t'] ) : time();
 		return array(
-			't'      => date_i18n( 'Y-m-d H:i', strtotime( $row['t'] ?? 'now' ) ),
-			'kind'   => $row['kind'] ?? 'info',
-			'label'  => $row['label'] ?? '',
-			'detail' => $row['detail'] ?? '',
+			'time'   => date_i18n( 'Y-m-d H:i', $ts ),
+			't'      => date_i18n( 'Y-m-d H:i', $ts ),
+			'kind'   => isset( $row['kind'] ) ? (string) $row['kind'] : 'info',
+			'label'  => isset( $row['label'] ) ? (string) $row['label'] : '',
+			'detail' => isset( $row['detail'] ) ? (string) $row['detail'] : '',
 		);
 	}
 
@@ -536,22 +545,24 @@ class LD3_Connector {
 	 */
 	public function enqueue_admin_assets( $page ) {
 		$slug = self::SLUG;
-		$allowed = array( 'toplevel_page_' . $slug, $slug . '_page_' . $slug . '-settings', $slug . '_page_' . $slug . '-activity', $slug . '_page_' . $slug . '-about' );
-		// Also load on our own settings page id formats; be permissive for the main page.
 		if ( strpos( (string) $page, $slug ) === false ) return;
-		$ver = file_exists( plugin_dir_path( __FILE__ ) . 'assets/js/ld3-admin.js' ) ? (string) filemtime( plugin_dir_path( __FILE__ ) . 'assets/js/ld3-admin.js' ) : '1.0.0';
-		wp_enqueue_style( $slug . '-css', plugins_url( 'assets/css/ld3-admin.css', __FILE__ ), array(), $ver );
-		wp_enqueue_script( $slug, plugins_url( 'assets/js/ld3-admin.js', __FILE__ ), array(), $ver, true );
+		$base = defined( 'LD3_CONNECTOR_DIR' ) ? LD3_CONNECTOR_DIR : plugin_dir_path( dirname( __DIR__ ) . '/ld3-wordpress.php' );
+		$url  = defined( 'LD3_CONNECTOR_URL' ) ? LD3_CONNECTOR_URL : plugin_dir_url( dirname( __DIR__ ) . '/ld3-wordpress.php' );
+		$js  = $base . 'assets/js/ld3-admin.js';
+		$css = $base . 'assets/css/ld3-admin.css';
+		$ver = file_exists( $js ) ? (string) filemtime( $js ) : LD3_CONNECTOR_VERSION;
+		wp_enqueue_style( $slug . '-css', $url . 'assets/css/ld3-admin.css', array(), $ver );
+		wp_enqueue_script( $slug, $url . 'assets/js/ld3-admin.js', array(), $ver, true );
 		wp_localize_script( $slug, 'ld3Connector', array(
 			'restBase' => esc_url_raw( rest_url( self::REST_NAMESPACE . '/' ) ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'origin'   => $this->get_platform_origin(),
 			'connectUrl' => $this->connect_to_ld3_url(),
 			'i18n'     => array(
-				'checking'   => __( 'Checking…', 'ld3-connector' ),
-				'connected'  => __( 'Connected', 'ld3-connector' ),
+				'checking'     => __( 'Checking…', 'ld3-connector' ),
+				'connected'    => __( 'Connected', 'ld3-connector' ),
 				'notConnected' => __( 'Not connected', 'ld3-connector' ),
-				'unreachable' => __( 'Could not reach LD3', 'ld3-connector' ),
+				'unreachable'  => __( 'Could not reach LD3', 'ld3-connector' ),
 			),
 		) );
 	}
@@ -605,7 +616,7 @@ class LD3_Connector {
 	/** One-click connect: redirect to LD3 OIDC login. */
 	public function connect_to_ld3_url() {
 		$origin = $this->get_platform_origin();
-		$redirect = get_admin_url( null, 'options-general.php?page=' . self::SLUG );
-		return $origin . '/v2/auth/oidc/login?return_to=' . rawurlencode( $redirect );
+		$admin = function_exists( 'get_admin_url' ) ? get_admin_url( null, 'options-general.php?page=' . self::SLUG ) : admin_url( 'options-general.php?page=' . self::SLUG );
+		return $origin . '/v2/auth/oidc/login?return_to=' . rawurlencode( $admin );
 	}
 }
