@@ -1,108 +1,103 @@
 <?php
 /**
- * LD3 Connector Plugin for WordPress — LD3 API client.
+ * LD3 API client for the LD3 Connector plugin.
  *
- * Thin client over the LD3 product's own REST API. Never stores secrets; every
- * call is made on-the-fly with the LD3 session id when the user is connected.
- *
- * @package ld3
- * @since 1.0.0
+ * @package ld3-connector
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * Class LD3_API_Client
- *
- * Performs GET/POST/PUT/DELETE against the LD3 product REST API
- * (wordpress connector + publishing). All requests are idempotent-safe.
- */
-class LD3_API_Client {
+class LD3_Api_Client {
 
-	/**
-	 * LD3 product base URL.
-	 *
-	 * @var string
-	 */
-	private $base_url;
+	/** @var string */
+	private $origin;
 
-	/**
-	 * Timeout for requests (seconds).
-	 *
-	 * @var int
-	 */
-	private $timeout = 10;
+	/** @var int */
+	private $timeout;
 
-	/**
-	 * Constructor.
-	 *
-	 * @param string $base_url LD3 product origin (no trailing slash).
-	 */
-	public function __construct( $base_url ) {
-		$this->base_url = rtrim( $base_url, '/' );
+	public function __construct( $origin = '', $timeout = 10 ) {
+		$this->origin  = rtrim( $origin ? $origin : LD3_CONNECTOR_DEFAULT_ORIGIN, '/' );
+		$this->timeout = (int) $timeout;
 	}
 
 	/**
-	 * Build the API URL for a path.
+	 * Probe the LD3 site endpoint from the WordPress server.
 	 *
-	 * @param string $path
-	 * @return string
-	 */
-	private function api_url( $path ) {
-		return $this->base_url . '/wp-json/' . ltrim( $path, '/' );
-	}
-
-	/**
-	 * Fetch the LD3 site (handoff endpoint) and report whether the site is reachable from LD3.
-	 *
-	 * This is the probe the dashboard uses for the "connected" status.
+	 * 200 with has_session => connected.
+	 * 401/403 => LD3 reachable but this server-side call is not authenticated (expected).
+	 * Other/network => not connected/reachable.
 	 *
 	 * @return array
-	 * @since 1.0.0
 	 */
-	public function site_available() {
-		$url = $this->api_url( 'ld3/v1/site' );
-		$request = wp_remote_get( $url, array(
-			'timeout'    => $this->timeout,
-			'user-agent' => 'LD3-Connector-WordPress/1.0.0; ' . get_bloginfo( 'name' ),
-		) );
+	public function check_site() {
+		$url = $this->origin . '/wp-json/ld3/v1/site';
+		$res = wp_remote_get(
+			$url,
+			array(
+				'timeout'     => $this->timeout,
+				'redirection' => 2,
+				'user-agent'  => 'LD3-Connector-WordPress/' . LD3_CONNECTOR_VERSION . '; ' . home_url( '/' ),
+				'headers'     => array( 'Accept' => 'application/json' ),
+			)
+		);
 
-		if ( is_wp_error( $request ) ) {
-			return array( 'connected' => false, 'last_checked_at' => gmdate( 'c' ), 'reason' => 'unreachable', 'detail' => $request->get_error_message() );
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $request );
-		$body = wp_remote_retrieve_body( $request );
-		$data = json_decode( $body, true );
-
-		// 200 with session = fully connected. 401/403 = LD3 reachable but this server call is unauthenticated (expected).
-		if ( 200 === $code && is_array( $data ) ) {
+		if ( is_wp_error( $res ) ) {
 			return array(
-				'connected'       => true,
+				'connected'       => false,
+				'reachable'       => false,
+				'has_session'     => false,
+				'company_id'      => '',
+				'origin'          => $this->origin,
+				'reason'          => 'unreachable',
+				'detail'          => $res->get_error_message(),
 				'last_checked_at' => gmdate( 'c' ),
-				'has_session'     => ! empty( $data['has_session'] ),
-				'company_id'      => isset( $data['company_id'] ) ? (string) $data['company_id'] : '',
-				'origin'          => isset( $data['origin'] ) ? $data['origin'] : $this->base_url,
-				'reason'          => 'ok',
 			);
 		}
-		if ( in_array( $code, array( 401, 403 ), true ) ) {
-			return array( 'connected' => true, 'last_checked_at' => gmdate( 'c' ), 'has_session' => false, 'company_id' => '', 'origin' => $this->base_url, 'reason' => 'reachable_auth_required' );
-		}
-		return array( 'connected' => false, 'last_checked_at' => gmdate( 'c' ), 'reason' => 'http_' . $code );
-	}
 
-	/**
-	 * Throw if the remote request itself failed (connection refused, timeout…).
-	 *
-	 * @param array|WP_Error $request
-	 */
-	private function guard_remote_error( $request ) {
-		if ( is_wp_error( $request ) || 200 !== wp_remote_retrieve_response_code( $request ) ) {
-			// In the dashboard this is surfaced as a degraded state — never a fatal.
-			return;
+		$code = (int) wp_remote_retrieve_response_code( $res );
+		$body = json_decode( (string) wp_remote_retrieve_body( $res ), true );
+		if ( ! is_array( $body ) ) {
+			$body = array();
 		}
+
+		if ( 200 === $code ) {
+			$has_session = ! empty( $body['has_session'] );
+			return array(
+				'connected'       => $has_session,
+				'reachable'       => true,
+				'has_session'     => $has_session,
+				'company_id'      => isset( $body['company_id'] ) ? sanitize_text_field( (string) $body['company_id'] ) : '',
+				'origin'          => $this->origin,
+				'reason'          => $has_session ? 'ok' : 'reachable_no_session',
+				'detail'          => '',
+				'last_checked_at' => gmdate( 'c' ),
+			);
+		}
+
+		if ( in_array( $code, array( 401, 403 ), true ) ) {
+			return array(
+				'connected'       => false,
+				'reachable'       => true,
+				'has_session'     => false,
+				'company_id'      => '',
+				'origin'          => $this->origin,
+				'reason'          => 'reachable_auth_required',
+				'detail'          => '',
+				'last_checked_at' => gmdate( 'c' ),
+			);
+		}
+
+		return array(
+			'connected'       => false,
+			'reachable'       => false,
+			'has_session'     => false,
+			'company_id'      => '',
+			'origin'          => $this->origin,
+			'reason'          => 'http_' . $code,
+			'detail'          => '',
+			'last_checked_at' => gmdate( 'c' ),
+		);
 	}
 }

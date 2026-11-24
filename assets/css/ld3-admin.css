@@ -1,35 +1,26 @@
 /* LD3 Connector — mini dashboard */
-.ld3-wrap { max-width: 1180px; }
+.ld3-wrap { max-width: 1100px; }
 .ld3-subtitle { color: #50575e; font-size: 14px; margin: -6px 0 20px; }
-.ld3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 16px; }
-.ld3-card { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 20px; margin: 0 0 16px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.ld3-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.ld3-card { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 20px; margin: 0 0 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
 .ld3-card-ok { border-left: 4px solid #00a32a; }
 .ld3-card-warn { border-left: 4px solid #dba617; }
+.ld3-card-err { border-left: 4px solid #d63638; }
 .ld3-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 .ld3-card-head .ld3-icon { font-size: 22px; width: 22px; height: 22px; color: #2271b1; }
 .ld3-card-head h2 { margin: 0; font-size: 16px; }
-.ld3-status-label { font-size: 22px; font-weight: 700; margin: 4px 0 8px; }
-.ld3-status-label.ld3-ok { color: #00a32a; }
-.ld3-status-label.ld3-warn, .ld3-status-label.ld3-err { color: #b32d2e; }
+.ld3-status-label { font-size: 22px; font-weight: 700; margin: 4px 0 8px; color: #1d2327; }
+.ld3-status-label.ld3-ok, .ld3-status-label[data-tone="ok"] { color: #00a32a; }
+.ld3-status-label.ld3-warn, .ld3-status-label[data-tone="warn"] { color: #996800; }
+.ld3-status-label.ld3-err, .ld3-status-label[data-tone="err"] { color: #d63638; }
 .ld3-status-detail { color: #50575e; margin: 0 0 12px; }
 .ld3-muted { color: #646970; font-size: 13px; }
-.ld3-steps { margin: 0; padding-left: 20px; }
-.ld3-steps li { margin: 6px 0; color: #3c434a; }
-/* Wizard */
-.ld3-wizard-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
-.ld3-wizard-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 6px; background: #f6f7f7; }
-.ld3-wizard-steps li.ld3-wiz-done { background: #edfaef; }
-.ld3-wizard-steps li.ld3-wiz-active { background: #f0f6fc; }
-.ld3-wiz-num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: #2271b1; color: #fff; flex: 0 0 28px; }
-.ld3-wiz-done .ld3-wiz-num { background: #00a32a; }
-.ld3-wiz-text { font-weight: 600; }
-.ld3-wiz-text small { display: block; font-weight: 400; color: #646970; font-size: 12px; margin-top: 2px; }
-/* Activity */
 .ld3-activity { width: 100%; border-collapse: collapse; }
-.ld3-activity th, .ld3-activity td { padding: 8px 10px; border-bottom: 1px solid #f0f0f1; text-align: left; font-size: 13px; }
+.ld3-activity th, .ld3-activity td { padding: 8px 10px; border-bottom: 1px solid #f0f0f1; text-align: left; font-size: 13px; vertical-align: top; }
 .ld3-activity th { color: #50575e; font-weight: 600; }
 .ld3-time { white-space: nowrap; color: #646970; }
 .ld3-activity-kind { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #f0f0f1; color: #50575e; }
 .ld3-activity-kind.connected, .ld3-activity-kind.settings_saved { background: #edfaef; color: #007017; }
 .ld3-activity-kind.disconnected { background: #fcf0f1; color: #b32d2e; }
-.ld3-connect-btn.button-primary { font-size: 14px; padding: 4px 16px; height: auto; }
+.ld3-connect-btn.button-primary { font-size: 14px; }
+.ld3-card .button { margin-right: 4px; }
