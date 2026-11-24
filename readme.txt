@@ -3,7 +3,7 @@ Contributors: Ottili-ONE
 Tags: ld3, ottili, wordpress, connector, publishing
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 1.1.0
+Stable tag: 0.0.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
@@ -61,15 +61,18 @@ Yes. **Revoke token** immediately invalidates it. **Replace token** invalidates 
 
 == Changelog ==
 
-= 1.1.0 =
-* Correct hosts (wordpress.ld3.ottili.one / platform.ottili.one / auth.ottili.one).
-* Moved to Settings submenu; simplified to a pure LD3↔WordPress connector.
-* Added a connection token that replaces the Application Password.
+= 0.0.3 =
+* Aligned the plugin version with the incrementing release tags.
 
-= 1.0.0 =
-* Initial release.
+= 0.0.2 =
+* Correct hosts: LD3 base `https://wordpress.ld3.ottili.one`, Platform `https://platform.ottili.one`, Keycloak `https://auth.ottili.one`.
+* Moved the UI to Settings → LD3 Connector.
+* Added a generated connection token that replaces the Application Password.
+
+= 0.0.1 =
+* Clean rebuild of the plugin: mini dashboard, settings, connect flow, REST `ld3/v1` namespace.
 
 == Upgrade Notice ==
 
-= 1.1.0 =
-Reconfigure under Settings → LD3 Connector and generate a connection token.
+= 0.0.3 =
+Version alignment only; no functional change from 0.0.2.
