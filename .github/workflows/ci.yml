@@ -14,27 +14,31 @@ concurrency:
 
 jobs:
   php-lint:
-    name: PHP syntax
+    name: PHP syntax and API client tests
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.2'
-          coverage: none
-
-      - name: Lint all PHP files
+      - name: Lint PHP and run API client behavioral tests
         shell: bash
         run: |
           set -euo pipefail
-          find . -type f -name '*.php' -not -path './vendor/*' -print0 |
-            xargs -0 -r -n1 php -l
 
-      - name: Run API client behavioral tests
-        run: php tests/api-client.test.php
+          if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+            docker pull php:8.2-cli
+            PHP=(docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace php:8.2-cli)
+          elif command -v php >/dev/null 2>&1; then
+            PHP=(php)
+            php -v
+          else
+            echo "PHP 8.2 runtime unavailable: no accessible Docker daemon or system PHP." >&2
+            exit 1
+          fi
 
-      - name: Check patch whitespace
-        run: git diff --check
+          while IFS= read -r -d '' file; do
+            "${PHP[@]}" -l "$file"
+          done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
+
+          "${PHP[@]}" tests/api-client.test.php
+          git diff --check
