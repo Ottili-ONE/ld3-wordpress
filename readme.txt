@@ -3,7 +3,7 @@ Contributors: Ottili-ONE
 Tags: ld3, ottili, wordpress, publishing, seo, rest-api
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
@@ -37,9 +37,11 @@ The plugin is designed for real WordPress installations rather than a fixed demo
 * Returns a conflict when multiple posts claim one package ID; this is a reconciliation case, not a reason to create another post.
 * Exposes the current user's publish, edit and media capabilities to LD3.
 
-The optional The Events Calendar integration adds a separate event resource. It detects the TEC event ORM and exposes event capabilities, creation, update, package-idempotency lookup and authenticated read-back under /wp-json/ld3/v1/events-calendar/. Event creation and venue/organizer creation use TEC's public ORM repositories. The integration does not write arbitrary TEC private metadata. LD3 verifies dates, timezone, URL, cost, venue, organizer, categories and featured media against the event read-back before it records a confirmed publication.
+LD3 sends standard WordPress posts through /wp-json/wp/v2/posts. When a WordPress connection explicitly selects the SiteOrigin editor mode, LD3 uses the authenticated /wp-json/ld3/v1/siteorigin publishing routes. The connector writes the SiteOrigin panels_data layout and SiteOrigin-rendered post_content fallback together; updates replace the first SiteOrigin Editor widget while preserving all other widgets and layout data. A protected post-meta marker reconciles uncertain creates without relying on HTML comments that WordPress may sanitize.
 
-LD3 currently sends draft-first WordPress posts through /wp-json/wp/v2/posts. Events are only available when The Events Calendar is installed and active. The plugin does not independently publish content or bypass LD3's publication approval policy.
+The optional The Events Calendar integration adds a separate event resource. It detects the TEC event ORM and exposes event capabilities, creation, update, package-idempotency lookup and authenticated read-back under /wp-json/ld3/v1/events-calendar/. Event creation and venue/organizer creation use TEC's public ORM repositories. The integration does not write arbitrary TEC private metadata. LD3 verifies dates, timezone, URL, cost, venue, organizer, categories and featured media against the event read-back before it records a confirmed publication. Events are available only when The Events Calendar is installed and active.
+
+The plugin does not independently publish content or bypass LD3's publication approval policy.
 
 = SEO integrations =
 
@@ -94,6 +96,10 @@ All LD3-specific routes use /wp-json/ld3/v1/. Except for the one-time token exch
 | GET | /taxonomies | Edit related content and assign terms |
 | GET | /authors | Select authors available to the connected user |
 | GET | /publications/lookup?package_id=... | Edit the matching post; read-back and reconciliation |
+| GET | /siteorigin | Edit a post; report whether SiteOrigin Page Builder and the SiteOrigin Editor widget are available |
+| GET | /siteorigin/lookup?marker=... | Find the exact post from an uncertain SiteOrigin create using a protected marker |
+| POST | /siteorigin/posts | Create a post and its SiteOrigin layout + rendered fallback in one request |
+| POST | /siteorigin/posts/{id} | Update the SiteOrigin Editor widget and preserve all other layout widgets |
 | GET | /events-calendar/capabilities | Edit any content type; detect TEC and discover event permissions |
 | GET | /events-calendar/publications/lookup?package_id=...&version_id=... | Edit the matching event; package reconciliation |
 | POST | /events-calendar/events | Create/resume or update one LD3 package event |
@@ -177,9 +183,10 @@ The standalone test suite is exercised on PHP 7.4 and PHP 8.2 (the plugin runtim
 * php tests/seo-integration.test.php
 * php tests/wordpress-api.test.php
 * php tests/events-calendar-api.test.php
+* php tests/siteorigin-publishing.test.php
 * php tests/uninstall.test.php
 
-GitHub Actions lints every PHP file and runs all six behavioral suites on the self-hosted PHP 8.4 runner. Release validation additionally runs the same full suite on PHP 7.4 and PHP 8.2.
+GitHub Actions lints every PHP file and runs all eight behavioral suites on the self-hosted PHP 8.4 runner. Release validation additionally runs the same full suite on PHP 7.4 and PHP 8.2.
 
 == Frequently Asked Questions ==
 
@@ -217,6 +224,10 @@ Yes. Use **Revoke token only** to keep connection metadata while disabling the c
 
 == Changelog ==
 
+= 0.2.0 =
+* Added authenticated SiteOrigin Page Builder publishing routes for atomic post creation and surgical editor-widget updates.
+* Preserved non-editor widgets and copied the rendered SiteOrigin layout into post_content as the fallback.
+
 = 0.1.0 =
 * Fixed authentication compatibility with LD3's actual Basic-auth publishing transport; retained Bearer and X-LD3-Token compatibility.
 * Preserved WordPress cookie authentication by running token authentication after the core cookie authenticator.
@@ -246,6 +257,9 @@ Yes. Use **Revoke token only** to keep connection metadata while disabling the c
 * Clean rebuild of the plugin: mini dashboard, settings, connect flow, REST ld3/v1 namespace.
 
 == Upgrade Notice ==
+
+= 0.2.0 =
+SiteOrigin Page Builder posts can now be published and maintained through the LD3 channel editor mode.
 
 = 0.1.0 =
 This release fixes the LD3 publisher authentication contract and adds WordPress content discovery, SEO provider integration, publication read-back and diagnostics.
