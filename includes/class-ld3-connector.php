@@ -40,6 +40,10 @@ class LD3_Connector {
 		$this->maybe_migrate_legacy_options();
 		$wordpress_api = new LD3_WordPress_API();
 		$wordpress_api->register_integration_hooks();
+		if ( class_exists( 'LD3_Events_Calendar_API' ) ) {
+			$events_calendar_api = new LD3_Events_Calendar_API();
+			$events_calendar_api->register_integration_hooks();
+		}
 	}
 
 	public function load_textdomain() {

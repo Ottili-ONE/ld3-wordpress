@@ -37,7 +37,9 @@ The plugin is designed for real WordPress installations rather than a fixed demo
 * Returns a conflict when multiple posts claim one package ID; this is a reconciliation case, not a reason to create another post.
 * Exposes the current user's publish, edit and media capabilities to LD3.
 
-LD3 currently sends draft-first WordPress posts through /wp-json/wp/v2/posts. The plugin does not independently publish content or bypass LD3's publication approval policy.
+The optional The Events Calendar integration adds a separate event resource. It detects the TEC event ORM and exposes event capabilities, creation, update, package-idempotency lookup and authenticated read-back under /wp-json/ld3/v1/events-calendar/. Event creation and venue/organizer creation use TEC's public ORM repositories. The integration does not write arbitrary TEC private metadata. LD3 verifies dates, timezone, URL, cost, venue, organizer, categories and featured media against the event read-back before it records a confirmed publication.
+
+LD3 currently sends draft-first WordPress posts through /wp-json/wp/v2/posts. Events are only available when The Events Calendar is installed and active. The plugin does not independently publish content or bypass LD3's publication approval policy.
 
 = SEO integrations =
 
@@ -92,6 +94,11 @@ All LD3-specific routes use /wp-json/ld3/v1/. Except for the one-time token exch
 | GET | /taxonomies | Edit related content and assign terms |
 | GET | /authors | Select authors available to the connected user |
 | GET | /publications/lookup?package_id=... | Edit the matching post; read-back and reconciliation |
+| GET | /events-calendar/capabilities | Edit any content type; detect TEC and discover event permissions |
+| GET | /events-calendar/publications/lookup?package_id=...&version_id=... | Edit the matching event; package reconciliation |
+| POST | /events-calendar/events | Create/resume or update one LD3 package event |
+| GET | /events-calendar/events/{event_id} | Edit the requested event; authenticated read-back |
+| POST | /events-calendar/events/{event_id} | Edit an event owned by the supplied LD3 package |
 | GET | /seo/providers | Edit at least one REST-enabled content type; provider discovery |
 | GET | /seo/posts/{id} | Edit the requested post; read per-post metadata |
 | POST | /seo/posts/{id} | Edit the requested post and satisfy provider permissions |
@@ -169,6 +176,7 @@ The standalone test suite is exercised on PHP 7.4 and PHP 8.2 (the plugin runtim
 * php tests/connect-flow.test.php
 * php tests/seo-integration.test.php
 * php tests/wordpress-api.test.php
+* php tests/events-calendar-api.test.php
 * php tests/uninstall.test.php
 
 GitHub Actions lints every PHP file and runs all six behavioral suites on the self-hosted PHP 8.4 runner. Release validation additionally runs the same full suite on PHP 7.4 and PHP 8.2.
@@ -182,6 +190,10 @@ No. LD3 is the publishing client. WordPress exposes native REST content and medi
 = Does it replace WordPress Application Passwords? =
 
 Yes. The one-time LD3 connect flow issues a dedicated hashed token. The LD3 publisher authenticates with the dedicated ld3 Basic-auth username. No personal WordPress password is stored.
+
+= Does it support The Events Calendar? =
+
+Yes, when The Events Calendar is installed and active. The connector exposes a separate authenticated event API at /wp-json/ld3/v1/events-calendar/. LD3 discovers the plugin and the connected user's event capabilities before it sends. Event writes use the TEC public ORM; retries reconcile by LD3 package ID, and a publication is confirmed only after the event can be read back and checked.
 
 = Does it support custom post types? =
 
