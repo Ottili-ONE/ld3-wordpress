@@ -18,6 +18,7 @@ class LD3_SiteOrigin_Integration {
 
 
 	const REST_NAMESPACE = 'ld3/v1';
+	const MARKER_META_KEY = '_ld3_siteorigin_delivery_marker';
 
 	/** Register the narrow authenticated publishing surface. */
 	public function register_rest_routes() {
@@ -28,6 +29,18 @@ class LD3_SiteOrigin_Integration {
 				'methods' => WP_REST_Server::READABLE,
 				'callback' => array( $this, 'rest_status' ),
 				'permission_callback' => array( $this, 'rest_read_permission' ),
+			)
+		);
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/siteorigin/lookup',
+			array(
+				'methods' => WP_REST_Server::READABLE,
+				'callback' => array( $this, 'rest_lookup_post' ),
+				'permission_callback' => array( $this, 'rest_read_permission' ),
+				'args' => array(
+					'marker' => array( 'required' => true, 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field' ),
+				),
 			)
 		);
 		register_rest_route(
@@ -74,6 +87,40 @@ class LD3_SiteOrigin_Integration {
 		);
 	}
 
+	/** Find a previous uncertain create by its private, exact-match delivery marker. */
+	public function rest_lookup_post( $request ) {
+		$marker = $this->clean_marker( $request->get_param( 'marker' ) );
+		if ( '' === $marker ) {
+			return new WP_Error( 'ld3_siteorigin_marker_invalid', __( 'A valid LD3 delivery marker is required.', 'ld3-connector' ), array( 'status' => 400 ) );
+		}
+		$matches = get_posts(
+			array(
+				'post_type' => 'post',
+				'post_status' => 'any',
+				'numberposts' => 2,
+				'orderby' => 'ID',
+				'order' => 'ASC',
+				'meta_key' => self::MARKER_META_KEY,
+				'meta_value' => $marker,
+			)
+		);
+		if ( count( $matches ) > 1 ) {
+			return new WP_Error( 'ld3_siteorigin_marker_conflict', __( 'More than one post carries this LD3 delivery marker. Manual reconciliation is required.', 'ld3-connector' ), array( 'status' => 409 ) );
+		}
+		if ( empty( $matches ) ) {
+			return rest_ensure_response( array( 'found' => false ) );
+		}
+		$post_id = absint( $matches[0]->ID ?? 0 );
+		if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+			return new WP_Error( 'ld3_siteorigin_forbidden', __( 'The connected WordPress user cannot read the post matching this marker.', 'ld3-connector' ), array( 'status' => 403 ) );
+		}
+		$response = $this->post_response( $post_id, 200 );
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		return rest_ensure_response( array( 'found' => true, 'post' => $response->get_data() ) );
+	}
+
 	/** Create a post as a draft, save the builder layout and fallback, then set the requested status. */
 	public function rest_create_post( $request ) {
 		if ( ! $this->is_available() ) {
@@ -82,6 +129,10 @@ class LD3_SiteOrigin_Integration {
 		$fields = $this->post_fields( $request );
 		if ( is_wp_error( $fields ) ) {
 			return $fields;
+		}
+		$assignment_permission = $this->validate_assignments( $fields );
+		if ( is_wp_error( $assignment_permission ) ) {
+			return $assignment_permission;
 		}
 		$post_fields = array(
 			'post_type' => 'post',
@@ -101,6 +152,16 @@ class LD3_SiteOrigin_Integration {
 			wp_delete_post( $post_id, true );
 			return $saved;
 		}
+		$marker_saved = $this->save_delivery_marker( $post_id, $fields['marker'] );
+		if ( is_wp_error( $marker_saved ) ) {
+			wp_delete_post( $post_id, true );
+			return $marker_saved;
+		}
+		$assigned = $this->assign_terms( $post_id, $fields );
+		if ( is_wp_error( $assigned ) ) {
+			wp_delete_post( $post_id, true );
+			return $assigned;
+		}
 		$updated = wp_update_post(
 			function_exists( 'wp_slash' )
 				? wp_slash( array( 'ID' => $post_id, 'post_status' => $fields['status'] ) )
@@ -111,7 +172,6 @@ class LD3_SiteOrigin_Integration {
 			wp_delete_post( $post_id, true );
 			return is_wp_error( $updated ) ? $updated : new WP_Error( 'ld3_siteorigin_publish_failed', __( 'WordPress could not set the requested post status.', 'ld3-connector' ), array( 'status' => 500 ) );
 		}
-		$this->assign_terms( $post_id, $fields );
 		return $this->post_response( $post_id, 201 );
 	}
 
@@ -119,8 +179,8 @@ class LD3_SiteOrigin_Integration {
 	public function rest_update_post( $request ) {
 		$post_id = absint( $request->get_param( 'post_id' ) );
 		$post = $post_id > 0 ? get_post( $post_id ) : null;
-		if ( ! $post ) {
-			return new WP_Error( 'ld3_siteorigin_post_missing', __( 'The WordPress post no longer exists.', 'ld3-connector' ), array( 'status' => 404 ) );
+		if ( ! $post || 'post' !== $post->post_type ) {
+			return new WP_Error( 'ld3_siteorigin_post_missing', __( 'The requested WordPress post does not exist or is not a standard post.', 'ld3-connector' ), array( 'status' => 404 ) );
 		}
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return new WP_Error( 'ld3_siteorigin_forbidden', __( 'You cannot edit this WordPress post.', 'ld3-connector' ), array( 'status' => 403 ) );
@@ -132,6 +192,10 @@ class LD3_SiteOrigin_Integration {
 		if ( is_wp_error( $fields ) ) {
 			return $fields;
 		}
+		$assignment_permission = $this->validate_assignments( $fields );
+		if ( is_wp_error( $assignment_permission ) ) {
+			return $assignment_permission;
+		}
 		$previous_post = array(
 			'ID' => $post_id,
 			'post_title' => $post->post_title,
@@ -141,16 +205,25 @@ class LD3_SiteOrigin_Integration {
 			'post_content' => $post->post_content,
 		);
 		$previous_layout = get_post_meta( $post_id, self::META_KEY, true );
+		$previous_marker = get_post_meta( $post_id, self::MARKER_META_KEY, true );
+		$previous_assignments = $this->post_assignments( $post_id );
 		$saved = $this->save_layout( $post_id, $fields['content'], $fields['marker'] );
 		if ( is_wp_error( $saved ) ) {
 			return $saved;
+		}
+		$marker_saved = $this->save_delivery_marker( $post_id, $fields['marker'] );
+		if ( is_wp_error( $marker_saved ) ) {
+			wp_update_post( function_exists( 'wp_slash' ) ? wp_slash( $previous_post ) : $previous_post );
+			$this->restore_layout( $post_id, $previous_layout );
+			$this->restore_delivery_marker( $post_id, $previous_marker );
+			return $marker_saved;
 		}
 		$updated = wp_update_post(
 			function_exists( 'wp_slash' )
 				? wp_slash( array(
 					'ID' => $post_id,
 					'post_title' => $fields['title'],
-					'post_name' => $fields['slug'],
+					'post_name' => '' !== $fields['slug'] ? $fields['slug'] : $previous_post['post_name'],
 					'post_excerpt' => $fields['excerpt'],
 					'post_status' => $fields['status'],
 				) )
@@ -166,9 +239,17 @@ class LD3_SiteOrigin_Integration {
 		if ( is_wp_error( $updated ) || ! $updated ) {
 			wp_update_post( function_exists( 'wp_slash' ) ? wp_slash( $previous_post ) : $previous_post );
 			$this->restore_layout( $post_id, $previous_layout );
+			$this->restore_delivery_marker( $post_id, $previous_marker );
 			return is_wp_error( $updated ) ? $updated : new WP_Error( 'ld3_siteorigin_update_failed', __( 'WordPress could not update the post.', 'ld3-connector' ), array( 'status' => 500 ) );
 		}
-		$this->assign_terms( $post_id, $fields );
+		$assigned = $this->assign_terms( $post_id, $fields );
+		if ( is_wp_error( $assigned ) ) {
+			wp_update_post( function_exists( 'wp_slash' ) ? wp_slash( $previous_post ) : $previous_post );
+			$this->restore_layout( $post_id, $previous_layout );
+			$this->restore_assignments( $post_id, $previous_assignments );
+			$this->restore_delivery_marker( $post_id, $previous_marker );
+			return $assigned;
+		}
 		return $this->post_response( $post_id, 200 );
 	}
 
@@ -197,15 +278,69 @@ class LD3_SiteOrigin_Integration {
 		);
 	}
 
+	/** Refuse taxonomy or media assignments the connected WordPress user cannot make. */
+	private function validate_assignments( $fields ) {
+		foreach ( array( 'categories' => 'category', 'tags' => 'post_tag' ) as $field => $taxonomy_name ) {
+			if ( empty( $fields[ $field ] ) ) {
+				continue;
+			}
+			$taxonomy = function_exists( 'get_taxonomy' ) ? get_taxonomy( $taxonomy_name ) : null;
+			$capability = $taxonomy && isset( $taxonomy->cap->assign_terms ) ? $taxonomy->cap->assign_terms : '';
+			if ( '' === $capability || ! current_user_can( $capability ) ) {
+				return new WP_Error( 'ld3_siteorigin_terms_forbidden', __( 'The connected WordPress user cannot assign the requested categories or tags.', 'ld3-connector' ), array( 'status' => 403 ) );
+			}
+		}
+		if ( ! empty( $fields['featured_media'] ) ) {
+			$media = get_post( $fields['featured_media'] );
+			if ( ! $media || 'attachment' !== $media->post_type || ! current_user_can( 'edit_post', (int) $fields['featured_media'] ) ) {
+				return new WP_Error( 'ld3_siteorigin_media_forbidden', __( 'The connected WordPress user cannot use the requested featured image.', 'ld3-connector' ), array( 'status' => 403 ) );
+			}
+		}
+		return true;
+	}
+
+	/** Assign validated values and return the first WordPress error instead of silently reporting success. */
 	private function assign_terms( $post_id, $fields ) {
 		if ( ! empty( $fields['categories'] ) && function_exists( 'wp_set_post_categories' ) ) {
-			wp_set_post_categories( $post_id, $fields['categories'], false );
+			$assigned = wp_set_post_categories( $post_id, $fields['categories'], false );
+			if ( is_wp_error( $assigned ) ) {
+				return $assigned;
+			}
 		}
 		if ( ! empty( $fields['tags'] ) && function_exists( 'wp_set_post_terms' ) ) {
-			wp_set_post_terms( $post_id, $fields['tags'], 'post_tag', false );
+			$assigned = wp_set_post_terms( $post_id, $fields['tags'], 'post_tag', false );
+			if ( is_wp_error( $assigned ) ) {
+				return $assigned;
+			}
 		}
 		if ( ! empty( $fields['featured_media'] ) && function_exists( 'set_post_thumbnail' ) ) {
 			set_post_thumbnail( $post_id, $fields['featured_media'] );
+			if ( function_exists( 'get_post_thumbnail_id' ) && (int) get_post_thumbnail_id( $post_id ) !== (int) $fields['featured_media'] ) {
+				return new WP_Error( 'ld3_siteorigin_media_failed', __( 'WordPress could not set the requested featured image.', 'ld3-connector' ), array( 'status' => 500 ) );
+			}
+		}
+		return true;
+	}
+
+	private function post_assignments( $post_id ) {
+		return array(
+			'categories' => function_exists( 'wp_get_post_categories' ) ? wp_get_post_categories( $post_id, array( 'fields' => 'ids' ) ) : array(),
+			'tags' => function_exists( 'wp_get_post_tags' ) ? wp_get_post_tags( $post_id, array( 'fields' => 'ids' ) ) : array(),
+			'featured_media' => function_exists( 'get_post_thumbnail_id' ) ? (int) get_post_thumbnail_id( $post_id ) : 0,
+		);
+	}
+
+	private function restore_assignments( $post_id, $previous ) {
+		if ( function_exists( 'wp_set_post_categories' ) && is_array( $previous['categories'] ?? null ) ) {
+			wp_set_post_categories( $post_id, $previous['categories'], false );
+		}
+		if ( function_exists( 'wp_set_post_terms' ) && is_array( $previous['tags'] ?? null ) ) {
+			wp_set_post_terms( $post_id, $previous['tags'], 'post_tag', false );
+		}
+		if ( ! empty( $previous['featured_media'] ) && function_exists( 'set_post_thumbnail' ) ) {
+			set_post_thumbnail( $post_id, (int) $previous['featured_media'] );
+		} elseif ( function_exists( 'delete_post_thumbnail' ) ) {
+			delete_post_thumbnail( $post_id );
 		}
 	}
 
@@ -451,23 +586,40 @@ class LD3_SiteOrigin_Integration {
 		try {
 			$renderer = SiteOrigin_Panels::renderer();
 			$layout_data = array();
-			$html = $renderer->render( $post_id, false, $layout, $layout_data );
+			// SiteOrigin's fifth render argument appends the Page Builder's own layout stylesheet wrapper.
+			// The fallback must remain useful in feeds, search excerpts and contexts where panel meta is not read.
+			$html = $renderer->render( $post_id, false, $layout, $layout_data, true );
 			if ( ! is_string( $html ) || '' === trim( $html ) ) {
 				return new WP_Error( 'ld3_siteorigin_render_failed', __( 'SiteOrigin could not render the saved layout.', 'ld3-connector' ), array( 'status' => 500 ) );
-			}
-			if ( function_exists( 'siteorigin_panels_setting' ) && siteorigin_panels_setting( 'copy-styles' ) && method_exists( $renderer, 'generate_css' ) ) {
-				$css = $renderer->generate_css( $post_id, $layout, $layout_data );
-				if ( is_string( $css ) && '' !== trim( $css ) && method_exists( 'SiteOrigin_Panels', 'front_css_url' ) ) {
-					$html .= "\n\n<style type=\"text/css\" class=\"panels-style\" data-panels-style-for-post=\"" . (int) $post_id . "\">";
-					$html .= '@import url(' . esc_url( SiteOrigin_Panels::front_css_url() ) . '); ' . $css;
-					$html .= '</style>';
-				}
 			}
 			return $html;
 		} catch ( Throwable $error ) {
 			return new WP_Error( 'ld3_siteorigin_render_failed', __( 'SiteOrigin could not render the saved layout.', 'ld3-connector' ), array( 'status' => 500 ) );
 		} finally {
 			$post = $previous_post;
+		}
+	}
+
+	private function save_delivery_marker( $post_id, $marker ) {
+		if ( '' === $marker ) {
+			return true;
+		}
+		$marker = $this->clean_marker( $marker );
+		if ( '' === $marker ) {
+			return new WP_Error( 'ld3_siteorigin_marker_invalid', __( 'The LD3 delivery marker has an invalid format.', 'ld3-connector' ), array( 'status' => 400 ) );
+		}
+		$stored = update_post_meta( $post_id, self::MARKER_META_KEY, $marker );
+		if ( false === $stored && $marker !== get_post_meta( $post_id, self::MARKER_META_KEY, true ) ) {
+			return new WP_Error( 'ld3_siteorigin_marker_store_failed', __( 'WordPress did not store the private delivery marker.', 'ld3-connector' ), array( 'status' => 500 ) );
+		}
+		return true;
+	}
+
+	private function restore_delivery_marker( $post_id, $previous ) {
+		if ( is_string( $previous ) && '' !== $previous ) {
+			update_post_meta( $post_id, self::MARKER_META_KEY, $previous );
+		} else {
+			delete_post_meta( $post_id, self::MARKER_META_KEY );
 		}
 	}
 

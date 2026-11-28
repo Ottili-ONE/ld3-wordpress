@@ -37,7 +37,7 @@ The plugin is designed for real WordPress installations rather than a fixed demo
 * Returns a conflict when multiple posts claim one package ID; this is a reconciliation case, not a reason to create another post.
 * Exposes the current user's publish, edit and media capabilities to LD3.
 
-LD3 sends standard WordPress posts through /wp-json/wp/v2/posts. When a WordPress connection explicitly selects the SiteOrigin editor mode, LD3 uses the authenticated /wp-json/ld3/v1/siteorigin publishing routes. The connector writes the SiteOrigin panels_data layout and the rendered post_content fallback together; updates replace the first SiteOrigin Editor widget while preserving all other widgets and layout data. The plugin does not independently publish content or bypass LD3's publication approval policy.
+LD3 sends standard WordPress posts through /wp-json/wp/v2/posts. When a WordPress connection explicitly selects the SiteOrigin editor mode, LD3 uses the authenticated /wp-json/ld3/v1/siteorigin publishing routes. The connector writes the SiteOrigin panels_data layout and SiteOrigin-rendered post_content fallback together; updates replace the first SiteOrigin Editor widget while preserving all other widgets and layout data. A protected post-meta marker reconciles uncertain creates without relying on HTML comments that WordPress may sanitize. The plugin does not independently publish content or bypass LD3's publication approval policy.
 
 = SEO integrations =
 
@@ -91,6 +91,7 @@ All LD3-specific routes use /wp-json/ld3/v1/. Except for the one-time token exch
 | GET | /authors | Select authors available to the connected user |
 | GET | /publications/lookup?package_id=... | Edit the matching post; read-back and reconciliation |
 | GET | /siteorigin | Edit a post; report whether SiteOrigin Page Builder and the SiteOrigin Editor widget are available |
+| GET | /siteorigin/lookup?marker=... | Find the exact post from an uncertain SiteOrigin create using a protected marker |
 | POST | /siteorigin/posts | Create a post and its SiteOrigin layout + rendered fallback in one request |
 | POST | /siteorigin/posts/{id} | Update the SiteOrigin Editor widget and preserve all other layout widgets |
 | GET | /seo/providers | Edit at least one REST-enabled content type; provider discovery |
