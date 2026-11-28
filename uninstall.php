@@ -84,5 +84,3 @@ delete_transient( 'ld3_connector_new_token' );
 if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 	wp_clear_scheduled_hook( 'ld3_connector_cleanup_claim' );
 }
-
-[executed on device: ottiliserver02 (ad164ae3-2360-491d-b7c9-9acccae81740)]
