@@ -434,6 +434,32 @@ class LD3_Connector {
 				)
 			);
 		}
+		// Plugin capabilities are visible only to an authenticated editor. SEO writes are scoped to one editable post.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/seo',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'rest_seo_capabilities' ),
+				'permission_callback' => array( $this, 'rest_seo_read_permission' ),
+			)
+		);
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/posts/(?P<post_id>\d+)/seo',
+			array(
+				'methods'             => WP_REST_Server::EDITABLE,
+				'callback'            => array( $this, 'rest_seo_write' ),
+				'permission_callback' => array( $this, 'rest_seo_post_permission' ),
+				'args'                => array(
+					'post_id' => array(
+						'required'          => true,
+						'type'              => 'integer',
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
 		// Server-to-server leg of the connect flow: the one-time state is the credential.
 		register_rest_route(
 			self::REST_NAMESPACE,
@@ -455,6 +481,42 @@ class LD3_Connector {
 
 	public function rest_permission() {
 		return current_user_can( 'manage_options' );
+	}
+
+	/** Read plugin capabilities without granting site-management permissions. */
+	public function rest_seo_read_permission() {
+		return current_user_can( 'edit_posts' );
+	}
+
+	/** A connected token can change SEO fields only when its user can edit the exact post. */
+	public function rest_seo_post_permission( $request ) {
+		$post_id = absint( $request->get_param( 'post_id' ) );
+		if ( $post_id <= 0 || ! get_post( $post_id ) ) {
+			return new WP_Error( 'ld3_post_not_found', __( 'The WordPress post does not exist.', 'ld3-connector' ), array( 'status' => 404 ) );
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return new WP_Error( 'ld3_seo_forbidden', __( 'The connected WordPress user cannot edit this post.', 'ld3-connector' ), array( 'status' => 403 ) );
+		}
+		return true;
+	}
+
+	public function rest_seo_capabilities() {
+		$adapter = new LD3_SEO_Adapter();
+		return rest_ensure_response( $adapter->capabilities() );
+	}
+
+	public function rest_seo_write( $request ) {
+		$adapter = new LD3_SEO_Adapter();
+		$post_id = absint( $request->get_param( 'post_id' ) );
+		$input   = $request->get_json_params();
+		if ( ! is_array( $input ) ) {
+			$input = $request->get_body_params();
+		}
+		$result = $adapter->write( $post_id, $input );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return rest_ensure_response( $result );
 	}
 
 	public function rest_site() {

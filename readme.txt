@@ -3,7 +3,7 @@ Contributors: Ottili-ONE
 Tags: ld3, ottili, wordpress, connector, publishing
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 0.0.4
+Stable tag: 0.0.5
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
@@ -22,7 +22,8 @@ The whole plugin is one small page under **Settings → LD3 Connector**.
 * Generates a **connection token** (stored only as a WordPress password hash) that LD3 uses as `ld3:<token>` instead of `user:application password`.
 * Lets you set the **LD3 base URL** (default `https://wordpress.ld3.ottili.one`).
 * Shows connection status and lets you revoke or reconnect at any time.
-* Provides a REST namespace `ld3/v1` (`site`, `check`, `verify`, `connect`, `disconnect`) for LD3 integration.
+* Provides a REST namespace ld3/v1 (site, check, verify, connect, disconnect) for LD3 integration.
+* Detects and writes verified SEO metadata through Rank Math, Yoast SEO, All in One SEO, SEOPress or The SEO Framework. Exactly one supported plugin must be active.
 
 Sign-in runs through the Ottili Platform (`https://platform.ottili.one`) with Keycloak behind `https://auth.ottili.one`.
 
@@ -61,6 +62,10 @@ Yes. **Revoke connection** immediately invalidates the token. Use **Reconnect wi
 1. Settings → LD3 Connector with connection status, the Connect button and base URL.
 
 == Changelog ==
+
+= 0.0.5 =
+* Added per-post SEO metadata capabilities and write routes for Rank Math, Yoast SEO, All in One SEO, SEOPress and The SEO Framework.
+* Detects conflicting SEO plugins and verifies persisted metadata before LD3 promotes a draft to its requested status.
 
 = 0.0.4 =
 * Replaced manual token copying with an OAuth-like connect flow: redirect to LD3, approve, server-to-server token handoff, callback to the settings page.

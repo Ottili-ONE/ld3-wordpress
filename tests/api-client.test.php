@@ -3,7 +3,7 @@
 define( 'ABSPATH', __DIR__ . '/../' );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'LD3_CONNECTOR_DEFAULT_ORIGIN', 'https://ld3.example/' );
-define( 'LD3_CONNECTOR_VERSION', '0.0.4' );
+define( 'LD3_CONNECTOR_VERSION', '0.0.5' );
 
 final class WP_Error {
 	private $code;
@@ -96,7 +96,7 @@ test_case( 'successful probe reports connection and sends the expected request',
 	expect_same( 7, $GLOBALS['ld3_test_request']['args']['timeout'], 'Configured timeout must reach WordPress HTTP API.' );
 	expect_same( 2, $GLOBALS['ld3_test_request']['args']['redirection'], 'Redirect limit must stay bounded.' );
 	expect_same( array( 'Accept' => 'application/json' ), $GLOBALS['ld3_test_request']['args']['headers'], 'Probe must request JSON.' );
-	expect_same( 'LD3-Connector-WordPress/0.0.4; https://wordpress.example/', $GLOBALS['ld3_test_request']['args']['user-agent'], 'User agent must identify plugin and site.' );
+	expect_same( 'LD3-Connector-WordPress/0.0.5; https://wordpress.example/', $GLOBALS['ld3_test_request']['args']['user-agent'], 'User agent must identify plugin and site.' );
 	expect_same( true, $result['connected'], 'A session-bearing 200 response is connected.' );
 	expect_same( true, $result['reachable'], 'A successful response is reachable.' );
 	expect_same( 'company_123', $result['company_id'], 'Company ID must be sanitized.' );
@@ -293,3 +293,5 @@ if ( count( $failures ) > 0 ) {
 	exit( 1 );
 }
 echo "\n{$test_count} tests passed.\n";
+
+require __DIR__ . '/seo-suite.test.php';

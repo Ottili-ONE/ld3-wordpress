@@ -3,7 +3,7 @@
  * Plugin Name:       LD3 Connector
  * Plugin URI:        https://github.com/Ottili-One/ld3-wordpress
  * Description:       Connect this WordPress site to LD3 (Ottili) without an Application Password. Settings live under Settings → LD3 Connector.
- * Version:           0.0.4
+ * Version:           0.0.5
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Ottili-ONE
@@ -32,13 +32,14 @@ define( 'LD3_CONNECTOR_PLATFORM_ORIGIN', 'https://platform.ottili.one' );
 /** Keycloak / identity authority behind the Platform (informational). */
 define( 'LD3_CONNECTOR_AUTH_ORIGIN', 'https://auth.ottili.one' );
 
-define( 'LD3_CONNECTOR_VERSION', '0.0.4' );
+define( 'LD3_CONNECTOR_VERSION', '0.0.5' );
 define( 'LD3_CONNECTOR_FILE', __FILE__ );
 define( 'LD3_CONNECTOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LD3_CONNECTOR_URL', plugin_dir_url( __FILE__ ) );
 define( 'LD3_CONNECTOR_SLUG', 'ld3-connector' );
 
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-api-client.php';
+require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-seo-adapter.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-connector.php';
 
 /**
