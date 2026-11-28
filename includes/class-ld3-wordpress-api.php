@@ -15,6 +15,10 @@ class LD3_WordPress_API {
 	public function register_integration_hooks() {
 		add_action( 'init', array( $this, 'register_delivery_meta' ), 99 );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
+		if ( class_exists( 'LD3_SiteOrigin_Integration' ) ) {
+			$siteorigin = new LD3_SiteOrigin_Integration();
+			add_action( 'rest_api_init', array( $siteorigin, 'register_rest_routes' ) );
+		}
 	}
 
 	public function register_delivery_meta() {

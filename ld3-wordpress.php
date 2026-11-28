@@ -3,7 +3,7 @@
  * Plugin Name:       LD3 Connector
  * Plugin URI:        https://github.com/Ottili-One/ld3-wordpress
  * Description:       A secure LD3 integration for publishing, content discovery, media, SEO metadata and diagnostics.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Ottili-ONE
@@ -32,7 +32,7 @@ define( 'LD3_CONNECTOR_PLATFORM_ORIGIN', 'https://platform.ottili.one' );
 /** Keycloak / identity authority behind the Platform (informational). */
 define( 'LD3_CONNECTOR_AUTH_ORIGIN', 'https://auth.ottili.one' );
 
-define( 'LD3_CONNECTOR_VERSION', '0.1.0' );
+define( 'LD3_CONNECTOR_VERSION', '0.2.0' );
 define( 'LD3_CONNECTOR_FILE', __FILE__ );
 define( 'LD3_CONNECTOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LD3_CONNECTOR_URL', plugin_dir_url( __FILE__ ) );
@@ -40,6 +40,7 @@ define( 'LD3_CONNECTOR_SLUG', 'ld3-connector' );
 
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-api-client.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-seo-integration.php';
+require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-siteorigin-integration.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-wordpress-api.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-connector.php';
 
