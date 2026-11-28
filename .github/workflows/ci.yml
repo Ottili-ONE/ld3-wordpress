@@ -14,25 +14,35 @@ concurrency:
 
 jobs:
   php-lint:
-    name: PHP syntax and API client tests
+    name: PHP ${{ matrix.php-version }} syntax and connector tests
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['7.4', '8.2']
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lint PHP and run API client behavioral tests
+      - name: Lint PHP and run connector behavior suites
         shell: bash
         run: |
           set -euo pipefail
 
+          PHP_IMAGE="php:${{ matrix.php-version }}-cli"
           if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-            docker pull php:8.2-cli
-            PHP=(docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace php:8.2-cli)
+            docker pull "$PHP_IMAGE"
+            PHP=(docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace "$PHP_IMAGE")
           elif command -v php >/dev/null 2>&1; then
+            ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
+            if [[ "$ACTUAL_PHP" != "${{ matrix.php-version }}" ]]; then
+              echo "Expected PHP ${{ matrix.php-version }}, found $ACTUAL_PHP and no accessible Docker daemon." >&2
+              exit 1
+            fi
             PHP=(php)
             php -v
           else
-            echo "PHP 8.2 runtime unavailable: no accessible Docker daemon or system PHP." >&2
+            echo "PHP ${{ matrix.php-version }} runtime unavailable: no accessible Docker daemon or matching system PHP." >&2
             exit 1
           fi
 
@@ -41,4 +51,9 @@ jobs:
           done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
 
           "${PHP[@]}" tests/api-client.test.php
+          "${PHP[@]}" tests/connector-auth.test.php
+          "${PHP[@]}" tests/connect-flow.test.php
+          "${PHP[@]}" tests/seo-integration.test.php
+          "${PHP[@]}" tests/wordpress-api.test.php
+          "${PHP[@]}" tests/uninstall.test.php
           git diff --check

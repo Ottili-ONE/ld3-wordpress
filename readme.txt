@@ -1,83 +1,231 @@
 === LD3 Connector ===
 Contributors: Ottili-ONE
-Tags: ld3, ottili, wordpress, connector, publishing
+Tags: ld3, ottili, wordpress, publishing, seo, rest-api
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 0.0.4
+Stable tag: 0.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
 
-Connect this WordPress site to LD3 without an Application Password. Settings → LD3 Connector.
+A secure first-party bridge between WordPress and LD3 for editorial publishing, content discovery, media, SEO metadata, publication read-back and diagnostics.
 
 == Description ==
 
-The **LD3 Connector** connects a WordPress site to LD3 (Ottili). It replaces the manual **Application Password** setup with an OAuth-like browser flow: click **Connect with LD3**, approve in LD3, and land back on the settings page with the site connected. No token needs to be copied or pasted.
+LD3 Connector connects a WordPress site to LD3 through a short-lived, one-time approval flow. It then exposes native WordPress REST resources and a focused LD3 API for discovery, SEO metadata and publication reconciliation.
 
-The whole plugin is one small page under **Settings → LD3 Connector**.
+The plugin is designed for real WordPress installations rather than a fixed demo site. LD3 can discover the content types, REST bases, taxonomies, authors, media permissions and SEO plugins available on the connected site. WordPress capabilities remain the authority for every operation.
 
-= What it does =
+= Connection and authentication =
 
-* Runs an OAuth-like connect flow with one-time `state` and a server-to-server token handoff.
-* Generates a **connection token** (stored only as a WordPress password hash) that LD3 uses as `ld3:<token>` instead of `user:application password`.
-* Lets you set the **LD3 base URL** (default `https://wordpress.ld3.ottili.one`).
-* Shows connection status and lets you revoke or reconnect at any time.
-* Provides a REST namespace `ld3/v1` (`site`, `check`, `verify`, `connect`, `disconnect`) for LD3 integration.
+* One-click connection with a short-lived state and a server-to-server credential exchange.
+* Dedicated connection token stored only as a WordPress password hash.
+* Compatible with the current LD3 publisher's HTTP Basic authentication format.
+* Also accepts Bearer and X-LD3-Token credentials for compatible clients.
+* Authentication is bound to the WordPress user who approved the connection.
+* Existing WordPress cookie-authenticated identities are not replaced by the LD3 token.
+* Disconnect revokes the active token as well as the company/session association.
 
-Sign-in runs through the Ottili Platform (`https://platform.ottili.one`) with Keycloak behind `https://auth.ottili.one`.
+= Publishing and content discovery =
 
-= Data handling =
+* Uses the native WordPress REST API for posts, pages, media, categories, tags and enabled custom post types.
+* Discovers REST-enabled content types and their actual REST base, hierarchy, supported editor features and the connected user's create/edit/edit-others/publish/delete permissions.
+* Discovers taxonomies attached to content types the connected user can edit.
+* Returns only authors that the connected user may assign.
+* Exposes the two LD3 publication correlation fields ld3_package_id and ld3_version_id as protected, single-value REST post metadata. For content types without native custom-fields support, a narrow REST meta field exposes only those two LD3 keys without changing the post type's editor supports or exposing arbitrary metadata.
+* Looks up an external WordPress post by exact LD3 package ID after a timeout or uncertain publish result.
+* Returns a conflict when multiple posts claim one package ID; this is a reconciliation case, not a reason to create another post.
+* Exposes the current user's publish, edit and media capabilities to LD3.
 
-The plugin stores the LD3 base URL, optional LD3 session/company identifiers, and a hash of the connection token. The token itself is shown once and never stored in plain text. No LD3 password is stored in WordPress.
+LD3 currently sends draft-first WordPress posts through /wp-json/wp/v2/posts. The plugin does not independently publish content or bypass LD3's publication approval policy.
+
+= SEO integrations =
+
+The connector detects these supported plugins:
+
+* Rank Math
+* Yoast SEO
+* All in One SEO (AIOSEO)
+* SEOPress
+* The SEO Framework
+
+Per-post metadata fields are reported per provider. Supported fields include SEO title, meta description, focus keyword, canonical URL and Open Graph/Twitter titles and descriptions where the provider exposes those fields.
+
+Provider behavior:
+
+* **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Both operations require AIOSEO's general metadata capability in addition to the WordPress post-edit permission.
+* **SEOPress:** Reads and writes through SEOPress' own per-post REST endpoints for title/description, target keywords, social settings and robots/canonical settings. Partial multi-endpoint updates are surfaced as errors with the successful and failed portions; callers should read the post back before retrying.
+* **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. Older installations use Yoast's WPSEO_Meta public API.
+* **Rank Math:** Uses the native /rankmath/v1/updateMeta REST endpoint for writes and verifies the result through the provider's post metadata.
+* **The SEO Framework:** Uses the public Post metadata API exposed through tsf()->data()->plugin()->post(), including read-back after writes. Unsupported plugin versions are reported as unavailable instead of silently writing unknown metadata keys.
+
+If more than one supported SEO plugin is active, the caller must select one explicitly. The connector never guesses which plugin should own a write. It does not modify global SEO plugin settings.
+
+= Diagnostics and administration =
+
+The Settings → LD3 Connector page includes:
+
+* Connection health and re-check.
+* Connect, reconnect, token revocation and full disconnect actions.
+* LD3 base URL configuration.
+* REST-enabled content type and media capability inventory.
+* SEO provider inventory and supported fields.
+* Publication read-back contract details.
+* Recent connection activity.
+* WordPress, PHP and connector version information.
+
+The administrator-only diagnostics endpoint is separate from editorial content discovery.
+
+== REST API ==
+
+All LD3-specific routes use /wp-json/ld3/v1/. Except for the one-time token exchange, routes require authentication and the relevant WordPress capability.
+
+| Method | Route | Permission / purpose |
+| --- | --- | --- |
+| GET | /site | Administrator; site identity and connection state |
+| GET | /check | Administrator; probe LD3 origin |
+| GET | /verify | Administrator; identity and base permissions |
+| GET | /capabilities | Edit at least one REST-enabled content type; full feature discovery |
+| GET | /content-types | Edit the returned content type |
+| GET | /taxonomies | Edit related content and assign terms |
+| GET | /authors | Select authors available to the connected user |
+| GET | /publications/lookup?package_id=... | Edit the matching post; read-back and reconciliation |
+| GET | /seo/providers | Edit at least one REST-enabled content type; provider discovery |
+| GET | /seo/posts/{id} | Edit the requested post; read per-post metadata |
+| POST | /seo/posts/{id} | Edit the requested post and satisfy provider permissions |
+| GET | /diagnostics | Administrator only |
+| POST | /connect | Administrator; obtain LD3 connect URL |
+| POST | /disconnect | Administrator; revoke token and disconnect |
+| POST | /token | One-time state exchange, called server-to-server |
+
+WordPress core endpoints remain the canonical content and media interface. Common endpoints include:
+
+* /wp-json/wp/v2/posts
+* /wp-json/wp/v2/pages
+* /wp-json/wp/v2/media
+* /wp-json/wp/v2/categories
+* /wp-json/wp/v2/tags
+* The registered REST bases of enabled custom post types and taxonomies.
+
+The connector does not expose arbitrary WordPress options, arbitrary metadata, filesystem paths, user passwords or database contents.
+
+= SEO request format =
+
+The POST /wp-json/ld3/v1/seo/posts/{id} endpoint accepts a provider slug and a metadata object. A caller should first inspect GET /seo/providers and choose one active provider explicitly.
+
+Example request body:
+
+    {"provider":"rank_math","metadata":{"title":"Article title","description":"Search description","focus_keyword":"regional news"}}
+
+Only the selected provider's allowlisted fields are accepted. Values are sanitized. Canonical URLs must use HTTP or HTTPS. Unknown fields are returned in unsupported_fields; nested objects and arrays are rejected.
+
+= Authentication format =
+
+The one-time connect exchange returns a credential with the ld3: prefix. The current LD3 publisher sends HTTP Basic authentication using username ld3. The connector accepts these equivalent presentations:
+
+* Authorization: Basic base64("ld3:ld3:<secret>")
+* Authorization: Basic base64("ld3:<secret>")
+* Authorization: Bearer ld3:<secret>
+* X-LD3-Token: ld3:<secret>
+
+The token hash is bound to the WordPress user who approved the connection. On each REST request, WordPress capabilities are checked; the token does not grant administrator permissions by itself.
 
 == Installation ==
 
-1. Install the ZIP or copy `ld3-wordpress` into `/wp-content/plugins/`.
+1. Install the plugin ZIP or copy ld3-wordpress into /wp-content/plugins/.
 2. Activate **LD3 Connector**.
-3. Go to **Settings → LD3 Connector**.
+3. Open **Settings → LD3 Connector**.
 4. Click **Connect with LD3**.
-5. Approve the connection in LD3. WordPress issues the token server-to-server and you return to a connected settings page.
+5. Approve the site in LD3 and return to WordPress.
+
+The LD3 origin defaults to https://wordpress.ld3.ottili.one. Platform login uses https://platform.ottili.one, with identity handled by https://auth.ottili.one.
+
+== Security and data handling ==
+
+* The raw connection token is never stored in WordPress options; only its password hash and approving user ID are stored.
+* Token issuance uses a short-lived state and an atomic one-time exchange claim to prevent concurrent reuse.
+* The browser callback is bound to the WordPress user who started the connection.
+* Activity records contain event labels and sanitized metadata, never credentials.
+* Native WordPress permissions govern editing, publishing, taxonomy assignment, author selection and media uploads.
+* LD3 publication meta is limited to the two correlation fields registered by the plugin.
+* Disconnect revokes the token so subsequent requests cannot authenticate.
+* The plugin does not make arbitrary third-party option writes or direct database table modifications.
+
+== Development and tests ==
+
+The standalone test suite is exercised on PHP 7.4 and PHP 8.2 (the plugin runtime supports PHP 7.4 and newer):
+
+* php -l ld3-wordpress.php
+* php tests/api-client.test.php
+* php tests/connector-auth.test.php
+* php tests/connect-flow.test.php
+* php tests/seo-integration.test.php
+* php tests/wordpress-api.test.php
+* php tests/uninstall.test.php
+
+GitHub Actions lints every PHP file and runs all six behavioral suites.
 
 == Frequently Asked Questions ==
 
-= Where do I find the plugin? =
+= Does this plugin publish posts by itself? =
 
-**Settings → LD3 Connector** in the WordPress admin. There is no separate top-level menu.
+No. LD3 is the publishing client. WordPress exposes native REST content and media endpoints together with LD3-specific discovery and read-back routes. LD3's current delivery contract defaults to drafts.
 
-= What replaces the Application Password? =
+= Does it replace WordPress Application Passwords? =
 
-The connection token issued during the LD3 connect flow. LD3 sends it as `Authorization: Bearer <token>`; WordPress validates it against the stored hash and maps it to the admin user who started the flow.
+Yes. The one-time LD3 connect flow issues a dedicated hashed token. The LD3 publisher authenticates with the dedicated ld3 Basic-auth username. No personal WordPress password is stored.
 
-= Which hosts are used? =
+= Does it support custom post types? =
 
-LD3 base URL: `https://wordpress.ld3.ottili.one` (configurable). Platform/OIDC: `https://platform.ottili.one`. Identity provider (Keycloak): `https://auth.ottili.one`.
+Yes, when a post type is registered with show_in_rest and the connected user has its edit capability. The exact REST base and supported features are returned by /content-types.
 
-= Can I revoke access? =
+= Can LD3 upload images? =
 
-Yes. **Revoke connection** immediately invalidates the token. Use **Reconnect with LD3** to create a new one.
+The connector leaves media creation to WordPress's native /wp/v2/media endpoint. The connected user must have the WordPress upload_files capability.
 
-== Screenshots ==
+= What happens when multiple SEO plugins are active? =
 
-1. Settings → LD3 Connector with connection status, the Connect button and base URL.
+The connector reports each detected provider. A write must identify the target provider explicitly; automatic selection is rejected to avoid writing to the wrong plugin.
+
+= What happens after a publish timeout? =
+
+LD3 can query /publications/lookup?package_id=... . If one post is found, the connector returns its external ID, status and permalink. If multiple posts claim the same package ID, the endpoint returns a conflict so LD3 can reconcile instead of creating another post.
+
+= Can access be revoked? =
+
+Yes. Use **Revoke token only** to keep connection metadata while disabling the credential, or **Disconnect site and revoke token** to revoke the token and clear the site association.
 
 == Changelog ==
 
+= 0.1.0 =
+* Fixed authentication compatibility with LD3's actual Basic-auth publishing transport; retained Bearer and X-LD3-Token compatibility.
+* Preserved WordPress cookie authentication by running token authentication after the core cookie authenticator.
+* Added atomic one-time connect state claims, callback user binding and disconnect token revocation.
+* Registered LD3 publication package/version metadata for WordPress REST writes.
+* Added content type, taxonomy, author and capability discovery.
+* Added publication read-back by exact LD3 package ID with duplicate detection and reconciliation conflict responses.
+* Added per-post SEO provider discovery and metadata routes for Rank Math, Yoast, AIOSEO, SEOPress and The SEO Framework.
+* Added Yoast's WordPress 6.9+ post SEO Abilities integration with permission-aware compatibility fallback.
+* Used native provider REST APIs for AIOSEO and SEOPress; surfaced partial SEOPress updates.
+* Added administrator diagnostics, activity inventory and an expanded integration dashboard.
+* Expanded standalone PHP behavioral tests and CI coverage.
+
 = 0.0.4 =
 * Replaced manual token copying with an OAuth-like connect flow: redirect to LD3, approve, server-to-server token handoff, callback to the settings page.
-* The LD3 base URL can be overridden at build time with the `LD3_CONNECTOR_DEFAULT_ORIGIN` constant (e.g. localhost for development).
+* The LD3 base URL can be overridden at build time with the LD3_CONNECTOR_DEFAULT_ORIGIN constant.
 
 = 0.0.3 =
 * Aligned the plugin version with the incrementing release tags.
 
 = 0.0.2 =
-* Correct hosts: LD3 base `https://wordpress.ld3.ottili.one`, Platform `https://platform.ottili.one`, Keycloak `https://auth.ottili.one`.
+* Correct hosts: LD3 base, Platform and Keycloak.
 * Moved the UI to Settings → LD3 Connector.
 * Added a generated connection token that replaces the Application Password.
 
 = 0.0.1 =
-* Clean rebuild of the plugin: mini dashboard, settings, connect flow, REST `ld3/v1` namespace.
+* Clean rebuild of the plugin: mini dashboard, settings, connect flow, REST ld3/v1 namespace.
 
 == Upgrade Notice ==
 
-= 0.0.4 =
-Use "Connect with LD3" on the settings page; manual token copying is no longer needed.
+= 0.1.0 =
+This release fixes the LD3 publisher authentication contract and adds WordPress content discovery, SEO provider integration, publication read-back and diagnostics.

@@ -1,9 +1,9 @@
 <?php
-/** Standalone behavioral tests for LD3_Api_Client; no WordPress install is required. */
+/** Standalone behavioral tests for LD3_Api_Client and the connector callback surface; no WordPress install is required. */
 define( 'ABSPATH', __DIR__ . '/../' );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'LD3_CONNECTOR_DEFAULT_ORIGIN', 'https://ld3.example/' );
-define( 'LD3_CONNECTOR_VERSION', '0.0.4' );
+define( 'LD3_CONNECTOR_VERSION', '0.1.0' );
 
 final class WP_Error {
 	private $code;
@@ -40,6 +40,11 @@ $GLOBALS['ld3_test_users'] = array();
 $GLOBALS['ld3_test_settings_errors'] = array();
 function get_option( $key, $default = false ) { return $GLOBALS['ld3_test_options'][ $key ] ?? $default; }
 function update_option( $key, $value, $autoload = null ) { $GLOBALS['ld3_test_options'][ $key ] = $value; return true; }
+function add_option( $key, $value, $deprecated = '', $autoload = 'yes' ) {
+	if ( array_key_exists( $key, $GLOBALS['ld3_test_options'] ) ) { return false; }
+	$GLOBALS['ld3_test_options'][ $key ] = $value;
+	return true;
+}
 function delete_option( $key ) { unset( $GLOBALS['ld3_test_options'][ $key ] ); return true; }
 function get_transient( $key ) { return $GLOBALS['ld3_test_transients'][ $key ] ?? false; }
 function set_transient( $key, $value, $expiration = 0 ) { $GLOBALS['ld3_test_transients'][ $key ] = $value; return true; }
@@ -55,6 +60,7 @@ function wp_unslash( $value ) { return $value; }
 function __( $text, $domain = '' ) { return $text; }
 function add_settings_error( $setting, $code, $message, $type = 'error' ) { $GLOBALS['ld3_test_settings_errors'][] = compact( 'setting', 'code', 'message', 'type' ); }
 function get_site_url() { return 'https://wordpress.example'; }
+function get_current_user_id() { return 42; }
 
 final class LD3_Test_Rest_Request {
 	private $params;
@@ -96,7 +102,7 @@ test_case( 'successful probe reports connection and sends the expected request',
 	expect_same( 7, $GLOBALS['ld3_test_request']['args']['timeout'], 'Configured timeout must reach WordPress HTTP API.' );
 	expect_same( 2, $GLOBALS['ld3_test_request']['args']['redirection'], 'Redirect limit must stay bounded.' );
 	expect_same( array( 'Accept' => 'application/json' ), $GLOBALS['ld3_test_request']['args']['headers'], 'Probe must request JSON.' );
-	expect_same( 'LD3-Connector-WordPress/0.0.4; https://wordpress.example/', $GLOBALS['ld3_test_request']['args']['user-agent'], 'User agent must identify plugin and site.' );
+	expect_same( 'LD3-Connector-WordPress/0.1.0; https://wordpress.example/', $GLOBALS['ld3_test_request']['args']['user-agent'], 'User agent must identify plugin and site.' );
 	expect_same( true, $result['connected'], 'A session-bearing 200 response is connected.' );
 	expect_same( true, $result['reachable'], 'A successful response is reachable.' );
 	expect_same( 'company_123', $result['company_id'], 'Company ID must be sanitized.' );
