@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-lint:
+    name: PHP syntax and API client tests
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint PHP and run API client behavioral tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+            docker pull php:8.2-cli
+            PHP=(docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace php:8.2-cli)
+          elif command -v php >/dev/null 2>&1; then
+            PHP=(php)
+            php -v
+          else
+            echo "PHP 8.2 runtime unavailable: no accessible Docker daemon or system PHP." >&2
+            exit 1
+          fi
+
+          while IFS= read -r -d '' file; do
+            "${PHP[@]}" -l "$file"
+          done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
+
+          "${PHP[@]}" tests/api-client.test.php
+          git diff --check
