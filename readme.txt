@@ -93,6 +93,8 @@ All LD3-specific routes use /wp-json/ld3/v1/. Except for the one-time token exch
 | GET | /seo/providers | Edit at least one REST-enabled content type; provider discovery |
 | GET | /seo/posts/{id} | Edit the requested post; read per-post metadata |
 | POST | /seo/posts/{id} | Edit the requested post and satisfy provider permissions |
+| GET | /seo | LD3 publisher companion contract; discover one unambiguous active provider and writable fields |
+| PUT | /posts/{id}/seo | LD3 publisher companion contract; update provider fields and verify them by read-back |
 | GET | /diagnostics | Administrator only |
 | POST | /connect | Administrator; obtain LD3 connect URL |
 | POST | /disconnect | Administrator; revoke token and disconnect |
@@ -118,6 +120,10 @@ Example request body:
     {"provider":"rank_math","metadata":{"title":"Article title","description":"Search description","focus_keyword":"regional news"}}
 
 Only the selected provider's allowlisted fields are accepted. Values are sanitized. Canonical URLs must use HTTP or HTTPS. Unknown fields are returned in unsupported_fields; nested objects and arrays are rejected.
+
+The companion contract consumed by LD3's publishing adapter uses GET /wp-json/ld3/v1/seo to return `ok`, `available`, `plugin`, `conflict`, `detected`, `fields` and an explanatory `code`. It never chooses between multiple active providers. When exactly one provider is active and the connected user has the provider-specific read/write permission, `available` is true.
+
+PUT /wp-json/ld3/v1/posts/{id}/seo accepts the SEO fields directly as a JSON object (for example `{"title":"Article title","description":"Search description"}`). The server validates every requested field against the selected provider before writing any field, then reads the metadata back. Success returns `{"ok":true,"verified":true,"plugin":"...","fields":[...],"metadata":{...}}`. A provider conflict, unsupported field, permission refusal or failed read-back is an error; no unverified write is reported as successful.
 
 = Authentication format =
 

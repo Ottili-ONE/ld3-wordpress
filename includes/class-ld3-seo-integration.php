@@ -374,6 +374,22 @@ class LD3_SEO_Integration {
 			} catch ( Throwable $error ) {
 				return new WP_Error( 'ld3_tsf_read_failed', __( 'The SEO Framework could not read this post metadata.', 'ld3-connector' ), array( 'status' => 502 ) );
 			}
+		} elseif ( 'yoast' === $provider['id'] ) {
+			if ( ! class_exists( 'WPSEO_Meta' ) || ! method_exists( 'WPSEO_Meta', 'get_value' ) ) {
+				return new WP_Error( 'ld3_yoast_api_unavailable', __( 'Yoast SEO does not expose a supported metadata reader on this site.', 'ld3-connector' ), array( 'status' => 424 ) );
+			}
+			$yoast_fields = array(
+				'title' => 'title', 'description' => 'metadesc', 'focus_keyword' => 'focuskw',
+				'canonical_url' => 'canonical', 'og_title' => 'opengraph-title', 'og_description' => 'opengraph-description',
+				'twitter_title' => 'twitter-title', 'twitter_description' => 'twitter-description',
+			);
+			$metadata = array();
+			foreach ( $provider['definition']['fields'] as $field => $meta_key ) {
+				if ( isset( $yoast_fields[ $field ] ) ) {
+					$value = WPSEO_Meta::get_value( $yoast_fields[ $field ], $post->ID );
+					$metadata[ $field ] = is_scalar( $value ) ? (string) $value : '';
+				}
+			}
 		} else {
 			$metadata = array();
 			foreach ( $provider['definition']['fields'] as $field => $meta_key ) {

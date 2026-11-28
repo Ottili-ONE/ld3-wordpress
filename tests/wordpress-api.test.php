@@ -21,9 +21,14 @@ class WP_Error {
 	public function get_error_code() { return $this->code; }
 	public function get_error_data() { return $this->data; }
 }
+class WPSEO_Meta {
+	public static function set_value( $key, $value, $post_id ) { $GLOBALS['ld3_seo_meta'][ (int) $post_id ][ $key ] = $value; }
+	public static function get_value( $key, $post_id ) { return $GLOBALS['ld3_seo_meta'][ (int) $post_id ][ $key ] ?? ''; }
+}
 function is_wp_error( $value ) { return $value instanceof WP_Error; }
 function __( $message, $domain = '' ) { return $message; }
 function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
+function sanitize_textarea_field( $value ) { return trim( strip_tags( (string) $value ) ); }
 function sanitize_key( $value ) { return strtolower( preg_replace( '/[^a-z0-9_\-]/', '', (string) $value ) ); }
 function absint( $value ) { return abs( (int) $value ); }
 function rest_ensure_response( $value ) { return $value; }
@@ -32,7 +37,7 @@ function esc_url_raw( $value, $protocols = array( 'http', 'https' ) ) { return (
 function get_site_option( $key, $default = false ) { return $default; }
 function get_option( $key, $default = false ) {
 	if ( 'active_plugins' === $key ) {
-		return array( 'wordpress-seo/wp-seo.php' );
+		return $GLOBALS['ld3_active_plugins'] ?? array( 'wordpress-seo/wp-seo.php' );
 	}
 	if ( 'permalink_structure' === $key ) {
 		return '/%postname%/';
@@ -249,6 +254,8 @@ api_expect( 'taxonomy discovery route is registered', true, in_array( '/taxonomi
 api_expect( 'author discovery route is registered', true, in_array( '/authors', $route_names, true ) );
 api_expect( 'publication read-back route is registered exactly once', 1, count( array_filter( $route_names, function ( $route ) { return '/publications/lookup' === $route; } ) ) );
 api_expect( 'SEO provider discovery route is registered', true, in_array( '/seo/providers', $route_names, true ) );
+api_expect( 'the publishing companion SEO capability route is registered', true, in_array( '/seo', $route_names, true ) );
+api_expect( 'the publishing companion post SEO update route is registered', true, in_array( '/posts/(?P<post_id>\\d+)/seo', $route_names, true ) );
 api_expect( 'per-post SEO routes are registered for read and write', 2, count( array_filter( $route_names, function ( $route ) { return false !== strpos( $route, '/seo/posts/' ); } ) ) );
 api_expect( 'diagnostics route is registered', true, in_array( '/diagnostics', $route_names, true ) );
 
@@ -302,8 +309,10 @@ api_expect( 'capabilities include the LD3 publication read-back feature', true, 
 
 class LD3_Test_Request {
 	private $params;
-	public function __construct( $params ) { $this->params = $params; }
+	private $json;
+	public function __construct( $params, $json = null ) { $this->params = $params; $this->json = $json; }
 	public function get_param( $key ) { return $this->params[ $key ] ?? null; }
+	public function get_json_params() { return $this->json; }
 }
 
 $GLOBALS['ld3_test_caps'] = array(
@@ -351,6 +360,57 @@ $allowed_post = $api->rest_seo_post_permission( new LD3_Test_Request( array( 'po
 $denied_post = $api->rest_seo_post_permission( new LD3_Test_Request( array( 'post_id' => 999 ) ) );
 api_expect( 'SEO routes check edit capability for the exact post', true, $allowed_post );
 api_expect( 'SEO routes refuse posts the connected user cannot edit', false, $denied_post );
+
+// The publishing connector contract consumed by LD3 PR #55: capability discovery and
+// one provider-verified update, without selecting a plugin when the site has a conflict.
+$GLOBALS['ld3_active_plugins'] = array( 'wordpress-seo/wp-seo.php' );
+$GLOBALS['ld3_test_caps'] = array( 'wpseo_edit_advanced_metadata' => true );
+$GLOBALS['ld3_seo_meta'] = array();
+$seo_capabilities = $api->rest_seo_capabilities();
+api_expect( 'publishing SEO contract reports a reachable provider inventory', true, $seo_capabilities['ok'] );
+api_expect( 'publishing SEO contract detects the single active Yoast provider', 'yoast', $seo_capabilities['plugin'] );
+api_expect( 'publishing SEO contract permits the provider when the connected user has its capability', true, $seo_capabilities['available'] );
+api_expect( 'publishing SEO contract exposes title as a supported field', true, $seo_capabilities['fields']['title'] ?? false );
+api_expect( 'publishing SEO contract exposes description as a supported field', true, $seo_capabilities['fields']['description'] ?? false );
+
+$seo_update = $api->rest_seo_update_meta(
+	new LD3_Test_Request(
+		array( 'post_id' => 31 ),
+		array( 'title' => 'LD3 verified title', 'description' => 'LD3 verified description' )
+	)
+);
+api_expect( 'publishing SEO contract writes through the selected provider', true, is_array( $seo_update ) );
+api_expect( 'publishing SEO contract confirms verified read-back', true, $seo_update['verified'] ?? false );
+api_expect( 'publishing SEO contract names the active provider', 'yoast', $seo_update['plugin'] ?? null );
+api_expect( 'publishing SEO contract reports exactly the updated fields', array( 'title', 'description' ), $seo_update['fields'] ?? array() );
+api_expect( 'publishing SEO contract returns the verified title', 'LD3 verified title', $seo_update['metadata']['title'] ?? null );
+api_expect( 'publishing SEO contract returns the verified description', 'LD3 verified description', $seo_update['metadata']['description'] ?? null );
+
+// Reject the entire patch before the first write if even one field is unsupported.
+$partial_seo_update = $api->rest_seo_update_meta(
+	new LD3_Test_Request(
+		array( 'post_id' => 31 ),
+		array( 'title' => 'Must not partially write', 'not_a_provider_field' => 'unsupported' )
+	)
+);
+api_expect( 'publishing SEO contract rejects an unsupported field', true, is_wp_error( $partial_seo_update ) );
+api_expect( 'publishing SEO contract returns a stable unsupported-field error', 'ld3_seo_fields_unsupported', $partial_seo_update->get_error_code() );
+api_expect( 'publishing SEO contract does not partially write a supported field', 'LD3 verified title', WPSEO_Meta::get_value( 'title', 31 ) );
+
+// Multiple active plugins are never silently resolved to the first one.
+$GLOBALS['ld3_active_plugins'] = array( 'wordpress-seo/wp-seo.php', 'wp-seopress/seopress.php' );
+$seo_conflict = $api->rest_seo_capabilities();
+api_expect( 'publishing SEO contract reports conflicting active providers', true, $seo_conflict['conflict'] );
+api_expect( 'publishing SEO contract disables writes during a provider conflict', false, $seo_conflict['available'] );
+api_expect( 'publishing SEO contract reports every conflicting provider', array( 'yoast', 'seopress' ), $seo_conflict['detected'] );
+$conflicted_update = $api->rest_seo_update_meta(
+	new LD3_Test_Request( array( 'post_id' => 31 ), array( 'title' => 'Must not choose a provider' ) )
+);
+api_expect( 'publishing SEO contract refuses writes during a provider conflict', true, is_wp_error( $conflicted_update ) );
+api_expect( 'publishing SEO contract preserves the provider ambiguity code', 'ld3_seo_provider_ambiguous', $conflicted_update->get_error_code() );
+api_expect( 'provider conflicts leave existing metadata untouched', 'LD3 verified title', WPSEO_Meta::get_value( 'title', 31 ) );
+
+unset( $GLOBALS['ld3_active_plugins'], $GLOBALS['ld3_test_caps'] );
 
 if ( ! empty( $failures ) ) {
 	fwrite( STDERR, "\n" . count( $failures ) . " of {$tests} tests failed.\n" . implode( "\n", $failures ) . "\n" );

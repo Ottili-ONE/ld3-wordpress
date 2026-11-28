@@ -170,6 +170,27 @@ class LD3_WordPress_API {
 				),
 			)
 		);
+
+		// Compact companion contract used by LD3's publishing adapter: one active provider,
+		// provider-owned fields and a provider-verified write.
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/seo',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'rest_seo_capabilities' ),
+				'permission_callback' => array( $this, 'rest_content_permission' ),
+			)
+		);
+		register_rest_route(
+			self::REST_NAMESPACE,
+			'/posts/(?P<post_id>\\d+)/seo',
+			array(
+				'methods'             => 'PUT',
+				'callback'            => array( $this, 'rest_seo_update_meta' ),
+				'permission_callback' => array( $this, 'rest_seo_post_permission' ),
+			)
+		);
 	}
 
 	private function user_can_edit_any_type( $user_id = 0 ) {
@@ -477,6 +498,86 @@ class LD3_WordPress_API {
 
 	public function rest_seo_providers() {
 		return rest_ensure_response( ( new LD3_SEO_Integration() )->get_providers() );
+	}
+
+	/** Capabilities contract consumed by LD3's publishing adapter. It refuses to pick between multiple SEO providers. */
+	public function rest_seo_capabilities() {
+		$providers = ( new LD3_SEO_Integration() )->get_providers();
+		$active = array_values(
+			array_filter(
+				$providers,
+				function ( $provider ) { return ! empty( $provider['active'] ); }
+			)
+		);
+		$detected = array_values( array_map( function ( $provider ) { return $provider['id']; }, $active ) );
+		$provider = 1 === count( $active ) ? $active[0] : null;
+		$fields = array();
+		if ( $provider ) {
+			foreach ( (array) $provider['fields'] as $field ) {
+				$fields[ (string) $field ] = true;
+			}
+		}
+		$available = $provider && ! empty( $provider['read'] ) && ! empty( $provider['write'] );
+		$code = 0 === count( $active ) ? 'seo_plugin_not_found'
+			: ( count( $active ) > 1 ? 'seo_plugin_conflict'
+				: ( empty( $provider['read'] ) ? 'seo_provider_read_forbidden'
+					: ( empty( $provider['write'] ) ? 'seo_provider_read_only' : null ) ) );
+		return rest_ensure_response(
+			array(
+				'ok'        => true,
+				'available' => (bool) $available,
+				'plugin'    => $available ? $provider['id'] : null,
+				'conflict'  => count( $active ) > 1,
+				'detected'  => $detected,
+				'fields'    => $fields,
+				'code'      => $code,
+			)
+		);
+	}
+
+	/** Provider-verified SEO write contract consumed by LD3 publishing. The active provider is never guessed. */
+	public function rest_seo_update_meta( $request ) {
+		$metadata = method_exists( $request, 'get_json_params' ) ? $request->get_json_params() : null;
+		if ( ! is_array( $metadata ) || empty( $metadata ) ) {
+			return new WP_Error( 'ld3_seo_metadata_invalid', __( 'Provide a non-empty JSON object of SEO fields.', 'ld3-connector' ), array( 'status' => 400 ) );
+		}
+		$integration = new LD3_SEO_Integration();
+		$provider = $integration->resolve_provider( '' );
+		if ( is_wp_error( $provider ) ) {
+			return $provider;
+		}
+		$unsupported = array_values( array_diff( array_keys( $metadata ), array_keys( $provider['definition']['fields'] ) ) );
+		if ( ! empty( $unsupported ) ) {
+			return new WP_Error(
+				'ld3_seo_fields_unsupported',
+				__( 'The active SEO provider cannot write every requested field.', 'ld3-connector' ),
+				array( 'status' => 400, 'unsupported_fields' => $unsupported )
+			);
+		}
+		$result = $integration->update_post(
+			absint( $request->get_param( 'post_id' ) ),
+			$metadata,
+			''
+		);
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		if ( ! empty( $result['unsupported_fields'] ) ) {
+			return new WP_Error(
+				'ld3_seo_fields_unsupported',
+				__( 'The active SEO provider cannot write every requested field.', 'ld3-connector' ),
+				array( 'status' => 400, 'unsupported_fields' => $result['unsupported_fields'], 'updated_fields' => $result['updated_fields'] )
+			);
+		}
+		return rest_ensure_response(
+			array(
+				'ok'       => true,
+				'verified' => true,
+				'plugin'   => $result['provider'],
+				'fields'   => $result['updated_fields'],
+				'metadata' => $result['metadata'],
+			)
+		);
 	}
 
 	public function rest_seo_post( $request ) {
