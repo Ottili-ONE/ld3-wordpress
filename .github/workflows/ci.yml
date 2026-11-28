@@ -43,6 +43,7 @@ jobs:
           php tests/api-client.test.php
           php tests/connector-auth.test.php
           php tests/connect-flow.test.php
+          php tests/events-calendar-api.test.php
           php tests/seo-integration.test.php
           php tests/wordpress-api.test.php
           php tests/uninstall.test.php
