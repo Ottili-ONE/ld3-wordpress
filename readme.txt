@@ -51,6 +51,8 @@ The connector detects these supported plugins:
 
 Per-post metadata fields are reported per provider. Supported fields include SEO title, meta description, focus keyword, canonical URL and Open Graph/Twitter titles and descriptions where the provider exposes those fields. Provider discovery distinguishes readable fields from writable fields with `read_fields` and `write_fields`; this matters for provider APIs with read-only metadata.
 
+On WordPress 6.9+ sites where the current Yoast SEO post Abilities are registered, LD3 also exposes the technical controls `noindex`, `nofollow`, `noimageindex`, `noarchive`, `nosnippet`, `is_cornerstone`, `schema_page_type` and `schema_article_type`. Boolean values remain booleans; `noindex` and schema types accept `null` to restore the site's default. Yoast's rendered SEO title, description, canonical URL and social previews are exposed as read-only values, so LD3 can distinguish custom overrides from the actual output after site templates are applied. The `seo_score`, `readability_score` and `inclusive_language_score` are also exposed as read-only quality signals. The focus keyphrase, rendered values and quality scores are never advertised as writable. Older Yoast installations keep the legacy metadata adapter and do not claim support for these modern-only fields.
+
 Provider behavior:
 
 * **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Reads use WordPress edit-post permission. REST writes require any one of AIOSEO's documented general, social, schema or advanced settings capabilities.

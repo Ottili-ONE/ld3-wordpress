@@ -99,24 +99,113 @@ class LD3_SEO_Integration {
 		return null;
 	}
 
-	private function yoast_metadata_from_ability( $data ) {
-		$map = array(
-			'title'               => 'seo_title',
-			'description'         => 'meta_description',
-			'focus_keyword'       => 'focus_keyphrase',
-			'canonical_url'       => 'canonical',
-			'og_title'             => 'open_graph_title',
-			'og_description'       => 'open_graph_description',
-			'twitter_title'        => 'twitter_title',
-			'twitter_description'  => 'twitter_description',
+	/** Fields exposed by Yoast's current post SEO Abilities. */
+	private function yoast_ability_fields() {
+		return array(
+			'title'                  => 'seo_title',
+			'title_rendered'         => 'seo_title_rendered',
+			'description'            => 'meta_description',
+			'description_rendered'   => 'meta_description_rendered',
+			'focus_keyword'          => 'focus_keyphrase',
+			'canonical_url'          => 'canonical',
+			'canonical_url_rendered' => 'canonical_rendered',
+			'og_title'               => 'open_graph_title',
+			'og_title_rendered'      => 'open_graph_title_rendered',
+			'og_description'         => 'open_graph_description',
+			'og_description_rendered'=> 'open_graph_description_rendered',
+			'twitter_title'          => 'twitter_title',
+			'twitter_title_rendered' => 'twitter_title_rendered',
+			'twitter_description'    => 'twitter_description',
+			'twitter_description_rendered' => 'twitter_description_rendered',
+			'is_cornerstone'         => 'is_cornerstone',
+			'noindex'                => 'noindex',
+			'nofollow'               => 'nofollow',
+			'noimageindex'           => 'noimageindex',
+			'noarchive'              => 'noarchive',
+			'nosnippet'              => 'nosnippet',
+			'schema_page_type'       => 'schema_page_type',
+			'schema_article_type'    => 'schema_article_type',
+			'seo_score'              => 'seo_score',
+			'readability_score'      => 'readability_score',
+			'inclusive_language_score' => 'inclusive_language_score',
 		);
+	}
+
+	/** Read the real schema from the installed Yoast Ability instead of assuming its version. */
+	private function yoast_ability_schema_properties( $ability_name, $schema_method ) {
+		if ( ! function_exists( 'wp_get_ability' ) ) {
+			return array();
+		}
+		$ability = wp_get_ability( 'yoast-seo/' . $ability_name );
+		if ( ! is_object( $ability ) || ! method_exists( $ability, $schema_method ) ) {
+			return array();
+		}
+		try {
+			$schema = $ability->{$schema_method}();
+		} catch ( Throwable $error ) {
+			return array();
+		}
+		if ( ! is_array( $schema ) ) {
+			return array();
+		}
+		$properties = isset( $schema['properties'] ) && is_array( $schema['properties'] )
+			? $schema['properties']
+			: ( isset( $schema['items']['properties'] ) && is_array( $schema['items']['properties'] ) ? $schema['items']['properties'] : array() );
+		return array_keys( $properties );
+	}
+
+	private function yoast_ability_read_fields() {
+		$available = $this->yoast_ability_schema_properties( 'get-post-seo-data', 'get_output_schema' );
+		$fields = array();
+		foreach ( $this->yoast_ability_fields() as $field => $ability_field ) {
+			if ( in_array( $ability_field, $available, true ) ) {
+				$fields[] = $field;
+			}
+		}
+		return $fields;
+	}
+
+	private function yoast_ability_write_fields() {
+		$available = $this->yoast_ability_schema_properties( 'update-post-seo-data', 'get_input_schema' );
+		$read_only = array( 'focus_keyword', 'title_rendered', 'description_rendered', 'canonical_url_rendered', 'og_title_rendered', 'og_description_rendered', 'twitter_title_rendered', 'twitter_description_rendered', 'seo_score', 'readability_score', 'inclusive_language_score' );
+		$fields = array();
+		foreach ( $this->yoast_ability_fields() as $field => $ability_field ) {
+			if ( in_array( $ability_field, $available, true ) && ! in_array( $field, $read_only, true ) ) {
+				$fields[] = $field;
+			}
+		}
+		return $fields;
+	}
+
+	private function yoast_metadata_from_ability( $data ) {
 		$metadata = array();
-		foreach ( $map as $field => $ability_field ) {
-			$metadata[ $field ] = isset( $data[ $ability_field ] ) && null !== $data[ $ability_field ]
-				? (string) $data[ $ability_field ]
-				: '';
+		$nullable_fields = array( 'noindex', 'schema_page_type', 'schema_article_type', 'title_rendered', 'description_rendered', 'canonical_url_rendered', 'og_title_rendered', 'og_description_rendered', 'twitter_title_rendered', 'twitter_description_rendered' );
+		$boolean_fields = array( 'is_cornerstone', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet' );
+		$ability_fields = $this->yoast_ability_fields();
+		foreach ( $this->yoast_ability_read_fields() as $field ) {
+			$ability_field = $ability_fields[ $field ];
+			if ( ! array_key_exists( $ability_field, $data ) ) {
+				continue;
+			}
+			$value = $data[ $ability_field ];
+			if ( in_array( $field, $nullable_fields, true ) || in_array( $field, $boolean_fields, true ) ) {
+				$metadata[ $field ] = $value;
+			} else {
+				$metadata[ $field ] = null === $value ? '' : (string) $value;
+			}
 		}
 		return $metadata;
+	}
+
+	private function seo_metadata_value_matches( $field, $expected, $actual ) {
+		$boolean_fields = array( 'is_cornerstone', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet' );
+		if ( in_array( $field, $boolean_fields, true ) ) {
+			return is_bool( $actual ) && $expected === $actual;
+		}
+		if ( 'noindex' === $field || 'schema_page_type' === $field || 'schema_article_type' === $field ) {
+			return $expected === $actual;
+		}
+		return (string) $actual === (string) $expected;
 	}
 
 	private function definitions() {
@@ -242,8 +331,12 @@ class LD3_SEO_Integration {
 			$read_fields  = array_keys( $definition['fields'] );
 			$write_fields = $read_fields;
 			if ( 'yoast' === $slug && $this->yoast_abilities_available() ) {
-				// Yoast's current post Ability exposes focus_keyphrase for reads, not writes.
-				$write_fields = array_values( array_diff( $write_fields, array( 'focus_keyword' ) ) );
+				// Advertise only fields present in the installed Ability schemas. Yoast
+				// adds fields over time, so this also keeps older Ability versions honest.
+				$read_fields = $this->yoast_ability_read_fields();
+				$write_fields = $this->yoast_ability_write_fields();
+				$can_read_seo = $can_read_seo && ! empty( $read_fields );
+				$can_write_seo = $can_write_seo && ! empty( $write_fields );
 			}
 
 			$result[] = array(
@@ -320,6 +413,9 @@ class LD3_SEO_Integration {
 		}
 
 		if ( 'yoast' === $provider['id'] && $this->yoast_abilities_available() ) {
+			if ( empty( $this->yoast_ability_read_fields() ) ) {
+				return new WP_Error( 'ld3_yoast_ability_schema_unavailable', __( 'Yoast SEO does not expose a readable post SEO schema on this site.', 'ld3-connector' ), array( 'status' => 424 ) );
+			}
 			$response = $this->execute_yoast_ability(
 				'get-post-seo-data',
 				array( 'post_id' => (int) $post->ID )
@@ -418,7 +514,7 @@ class LD3_SEO_Integration {
 			'post_id'  => (int) $post->ID,
 			'provider' => $provider['id'],
 			'metadata' => $metadata,
-			'fields'   => array_keys( $provider['definition']['fields'] ),
+			'fields'   => array_keys( $metadata ),
 		);
 	}
 
@@ -444,8 +540,8 @@ class LD3_SEO_Integration {
 
 		$allowed = $provider['definition']['fields'];
 		if ( 'yoast' === $provider['id'] && $this->yoast_abilities_available() ) {
-			// The modern Yoast Ability schema exposes focus_keyphrase as read-only.
-			unset( $allowed['focus_keyword'] );
+			// The installed Ability input schema is the authority for writable fields.
+			$allowed = array_fill_keys( $this->yoast_ability_write_fields(), true );
 		}
 		$limits = array(
 			'title'               => 200,
@@ -456,7 +552,10 @@ class LD3_SEO_Integration {
 			'og_description'       => 320,
 			'twitter_title'        => 200,
 			'twitter_description'  => 320,
+			'schema_page_type'     => 80,
+			'schema_article_type'  => 80,
 		);
+		$boolean_fields = array( 'is_cornerstone', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet' );
 		$clean   = array();
 		$unknown = array();
 		foreach ( $metadata as $field => $value ) {
@@ -465,10 +564,28 @@ class LD3_SEO_Integration {
 				$unknown[] = $field;
 				continue;
 			}
-			if ( is_array( $value ) || is_object( $value ) ) {
+			if ( in_array( $field, $boolean_fields, true ) ) {
+				if ( ! is_bool( $value ) ) {
+					return new WP_Error( 'ld3_seo_value_invalid', __( 'Technical SEO flags must be boolean values.', 'ld3-connector' ), array( 'status' => 400, 'field' => $field ) );
+				}
+				$clean[ $field ] = $value;
+			} elseif ( 'noindex' === $field ) {
+				if ( null !== $value && ! is_bool( $value ) ) {
+					return new WP_Error( 'ld3_seo_value_invalid', __( 'The noindex value must be true, false or null.', 'ld3-connector' ), array( 'status' => 400, 'field' => $field ) );
+				}
+				$clean[ $field ] = $value;
+			} elseif ( in_array( $field, array( 'schema_page_type', 'schema_article_type' ), true ) ) {
+				if ( null !== $value && ! is_string( $value ) ) {
+					return new WP_Error( 'ld3_seo_value_invalid', __( 'Schema types must be strings or null.', 'ld3-connector' ), array( 'status' => 400, 'field' => $field ) );
+				}
+				$raw_value = null === $value ? null : sanitize_text_field( trim( $value ) );
+				if ( null !== $raw_value && strlen( $raw_value ) > $limits[ $field ] ) {
+					return new WP_Error( 'ld3_seo_value_invalid', __( 'Schema type values are too long.', 'ld3-connector' ), array( 'status' => 400, 'field' => $field ) );
+				}
+				$clean[ $field ] = '' === $raw_value ? null : $raw_value;
+			} elseif ( is_array( $value ) || is_object( $value ) ) {
 				return new WP_Error( 'ld3_seo_value_invalid', __( 'SEO values must be scalar strings.', 'ld3-connector' ), array( 'status' => 400, 'field' => $field ) );
-			}
-			if ( 'canonical_url' === $field ) {
+			} elseif ( 'canonical_url' === $field ) {
 				$raw_url = trim( (string) $value );
 				if ( strlen( $raw_url ) > $limits[ $field ] ) {
 					return new WP_Error( 'ld3_seo_url_invalid', __( 'Canonical URLs must not exceed 2048 characters.', 'ld3-connector' ), array( 'status' => 400 ) );
@@ -492,18 +609,12 @@ class LD3_SEO_Integration {
 		}
 
 		if ( 'yoast' === $provider['id'] && $this->yoast_abilities_available() ) {
-			$yoast_fields = array(
-				'title'               => 'seo_title',
-				'description'         => 'meta_description',
-				'canonical_url'       => 'canonical',
-				'og_title'             => 'open_graph_title',
-				'og_description'       => 'open_graph_description',
-				'twitter_title'        => 'twitter_title',
-				'twitter_description'  => 'twitter_description',
-			);
+			$yoast_fields = $this->yoast_ability_fields();
 			$input = array( 'post_id' => (int) $post->ID );
 			foreach ( $clean as $field => $value ) {
-				$input[ $yoast_fields[ $field ] ] = '' === $value ? null : $value;
+				$input[ $yoast_fields[ $field ] ] = in_array( $field, array( 'noindex', 'is_cornerstone', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet' ), true )
+					? $value
+					: ( null === $value || '' === $value ? null : $value );
 			}
 			$result = $this->execute_yoast_ability( 'update-post-seo-data', $input );
 			if ( is_wp_error( $result ) ) {
@@ -630,7 +741,7 @@ class LD3_SEO_Integration {
 			);
 		}
 		foreach ( $clean as $field => $expected ) {
-			if ( ! array_key_exists( $field, $readback['metadata'] ) || (string) $readback['metadata'][ $field ] !== (string) $expected ) {
+			if ( ! array_key_exists( $field, $readback['metadata'] ) || ! $this->seo_metadata_value_matches( $field, $expected, $readback['metadata'][ $field ] ) ) {
 				return new WP_Error(
 					'ld3_seo_verify_failed',
 					sprintf( __( 'The %1$s SEO field could not be verified after writing to %2$s.', 'ld3-connector' ), $field, $provider['id'] ),
