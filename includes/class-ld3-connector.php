@@ -35,8 +35,11 @@ class LD3_Connector {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
 		add_action( 'rest_api_init', array( $this, 'register_rest_routes' ) );
-		add_filter( 'determine_current_user', array( $this, 'authenticate_with_token' ), 10, 1 );
+		add_filter( 'determine_current_user', array( $this, 'authenticate_with_token' ), 30, 1 );
+		add_action( 'ld3_connector_cleanup_claim', array( $this, 'cleanup_claim' ), 10, 1 );
 		$this->maybe_migrate_legacy_options();
+		$wordpress_api = new LD3_WordPress_API();
+		$wordpress_api->register_integration_hooks();
 	}
 
 	public function load_textdomain() {
@@ -140,17 +143,57 @@ class LD3_Connector {
 	private function request_token() {
 		$header = '';
 		if ( isset( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
-			$header = (string) $_SERVER['HTTP_AUTHORIZATION'];
+			$header = trim( (string) $_SERVER['HTTP_AUTHORIZATION'] );
 		} elseif ( isset( $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ) ) {
-			$header = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+			$header = trim( (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] );
 		}
-		if ( '' !== $header && 0 === stripos( $header, 'bearer ' ) ) {
-			return trim( sanitize_text_field( substr( $header, 7 ) ) );
+
+		if ( preg_match( '/^Bearer\s+(.+)$/i', $header, $matches ) ) {
+			return $this->normalize_received_token( $matches[1] );
 		}
+
+		/*
+		 * LD3 publishing sends Basic base64("ld3:" + credential).
+		 * The connect exchange returns "ld3:<secret>", so the decoded password
+		 * can be either "ld3:<secret>" or the raw secret depending on the caller.
+		 */
+		if ( preg_match( '/^Basic\s+([A-Za-z0-9+\/=]+)$/i', $header, $matches ) ) {
+			$decoded = base64_decode( $matches[1], true );
+			if ( false !== $decoded ) {
+				$separator = strpos( $decoded, ':' );
+				if ( false !== $separator ) {
+					$username = substr( $decoded, 0, $separator );
+					$password = substr( $decoded, $separator + 1 );
+					if ( hash_equals( 'ld3', $username ) ) {
+						return $this->normalize_received_token( $password );
+					}
+				}
+			}
+			return '';
+		}
+
+		// PHP may expose Basic credentials separately when the web server consumes Authorization.
+		if ( isset( $_SERVER['PHP_AUTH_USER'], $_SERVER['PHP_AUTH_PW'] )
+			&& hash_equals( 'ld3', (string) $_SERVER['PHP_AUTH_USER'] ) ) {
+			return $this->normalize_received_token( (string) $_SERVER['PHP_AUTH_PW'] );
+		}
+
 		if ( isset( $_SERVER['HTTP_X_LD3_TOKEN'] ) ) {
-			return trim( sanitize_text_field( (string) $_SERVER['HTTP_X_LD3_TOKEN'] ) );
+			return $this->normalize_received_token( (string) $_SERVER['HTTP_X_LD3_TOKEN'] );
 		}
+
 		return '';
+	}
+
+	private function normalize_received_token( $token ) {
+		$token = trim( (string) $token );
+		while ( 0 === strpos( $token, 'ld3:' ) ) {
+			$token = substr( $token, 4 );
+		}
+		if ( strlen( $token ) < 32 || ! preg_match( '/^[A-Za-z0-9]+$/', $token ) ) {
+			return '';
+		}
+		return $token;
 	}
 
 	private function revoke_token() {
@@ -174,6 +217,17 @@ class LD3_Connector {
 
 	private function pending_key( $state ) {
 		return 'ld3_connector_pending_' . $state;
+	}
+
+	private function claim_key( $state ) {
+		return 'ld3_connector_claim_' . $state;
+	}
+
+	/** Remove a one-time claim after the short connect window expires. */
+	public function cleanup_claim( $state ) {
+		if ( $this->valid_state( $state ) ) {
+			delete_option( $this->claim_key( $state ) );
+		}
 	}
 
 	private function valid_state( $state ) {
@@ -202,6 +256,9 @@ class LD3_Connector {
 				'started' => gmdate( 'c' ),
 			)
 		);
+		if ( function_exists( 'wp_schedule_single_event' ) ) {
+			wp_schedule_single_event( time() + 15 * MINUTE_IN_SECONDS, 'ld3_connector_cleanup_claim', array( $state ) );
+		}
 		$query = array(
 			'site_url'     => get_site_url(),
 			'site_name'    => get_bloginfo( 'name' ),
@@ -308,6 +365,7 @@ class LD3_Connector {
 
 		if ( isset( $_POST['ld3_disconnect'] ) ) {
 			check_admin_referer( 'ld3_disconnect', 'ld3_disconnect_nonce' );
+			$this->revoke_token();
 			delete_option( 'ld3_connector_company_id' );
 			delete_option( 'ld3_connector_session_id' );
 			$this->log_activity( 'disconnected', __( 'Disconnected', 'ld3-connector' ), '' );
@@ -324,14 +382,13 @@ class LD3_Connector {
 		if ( isset( $_GET['ld3_connect'] ) && 'callback' === sanitize_key( wp_unslash( $_GET['ld3_connect'] ) ) ) {
 			$state   = isset( $_GET['ld3_state'] ) ? sanitize_text_field( wp_unslash( $_GET['ld3_state'] ) ) : '';
 			$pending = $this->pending_of( $state );
-			if ( $this->valid_state( $state ) ) {
-				delete_transient( $this->pending_key( $state ) );
-			}
-			$result = isset( $_GET['ld3_result'] ) ? sanitize_key( wp_unslash( $_GET['ld3_result'] ) ) : '';
-			if ( ! $pending || 'issued' !== ( $pending['status'] ?? '' ) || 'connected' !== $result ) {
+			$result  = isset( $_GET['ld3_result'] ) ? sanitize_key( wp_unslash( $_GET['ld3_result'] ) ) : '';
+			if ( ! $pending || (int) ( $pending['user_id'] ?? 0 ) !== get_current_user_id() || 'issued' !== ( $pending['status'] ?? '' ) || 'connected' !== $result ) {
 				add_settings_error( 'ld3_connector', 'ld3_connect_failed', __( 'The LD3 connection was not completed. Please try again.', 'ld3-connector' ) );
 				return;
 			}
+			delete_transient( $this->pending_key( $state ) );
+			delete_option( $this->claim_key( $state ) );
 			$changed = false;
 			if ( isset( $_GET['ld3_company_id'] ) ) {
 				$company = sanitize_text_field( wp_unslash( $_GET['ld3_company_id'] ) );
@@ -521,8 +578,16 @@ class LD3_Connector {
 		if ( ! $pending || 'pending' !== ( $pending['status'] ?? '' ) ) {
 			return new WP_Error( 'ld3_invalid_state', __( 'Unknown or already used connect state.', 'ld3-connector' ), array( 'status' => 400 ) );
 		}
+		/*
+		 * add_option() is an atomic insert on the unique option name. It prevents
+		 * two concurrent exchange requests from both spending the same state.
+		 */
+		if ( ! add_option( $this->claim_key( $state ), time(), '', false ) ) {
+			return new WP_Error( 'ld3_invalid_state', __( 'This connect state is already being exchanged or has already been used.', 'ld3-connector' ), array( 'status' => 400 ) );
+		}
 		$user_id = (int) ( $pending['user_id'] ?? 0 );
 		if ( $user_id <= 0 || ! get_userdata( $user_id ) ) {
+			delete_option( $this->claim_key( $state ) );
 			return new WP_Error( 'ld3_invalid_user', __( 'The WordPress user of this connect request no longer exists.', 'ld3-connector' ), array( 'status' => 400 ) );
 		}
 		$token             = $this->issue_pending_token( $user_id );
@@ -538,6 +603,7 @@ class LD3_Connector {
 	}
 
 	public function rest_disconnect() {
+		$this->revoke_token();
 		delete_option( 'ld3_connector_company_id' );
 		delete_option( 'ld3_connector_session_id' );
 		$this->log_activity( 'disconnected', __( 'Disconnected', 'ld3-connector' ), '' );
@@ -553,6 +619,17 @@ class LD3_Connector {
 			return;
 		}
 		$status = $this->get_status();
+		$rest_types = get_post_types( array( 'show_in_rest' => true ), 'objects' );
+		$editable_types = array();
+		foreach ( $rest_types as $type ) {
+			$capability = isset( $type->cap->edit_posts ) ? $type->cap->edit_posts : 'edit_posts';
+			if ( current_user_can( $capability ) ) {
+				$editable_types[] = $type;
+			}
+		}
+		$seo_providers = ( new LD3_SEO_Integration() )->get_providers();
+		$active_seo_providers = array_values( array_filter( $seo_providers, function ( $provider ) { return ! empty( $provider['active'] ); } ) );
+		$activity = $this->get_activity();
 		settings_errors( 'ld3_connector' );
 		?>
 		<div class="wrap ld3-wrap">
@@ -593,7 +670,11 @@ class LD3_Connector {
 						</p>
 						<form method="post" style="margin-top:8px;">
 							<?php wp_nonce_field( 'ld3_revoke_token', 'ld3_revoke_nonce' ); ?>
-							<button type="submit" name="ld3_revoke_token" value="1" class="button button-link-delete"><?php esc_html_e( 'Revoke connection', 'ld3-connector' ); ?></button>
+							<button type="submit" name="ld3_revoke_token" value="1" class="button button-link-delete"><?php esc_html_e( 'Revoke token only', 'ld3-connector' ); ?></button>
+						</form>
+						<form method="post" style="margin-top:8px;">
+							<?php wp_nonce_field( 'ld3_disconnect', 'ld3_disconnect_nonce' ); ?>
+							<button type="submit" name="ld3_disconnect" value="1" class="button"><?php esc_html_e( 'Disconnect site and revoke token', 'ld3-connector' ); ?></button>
 						</form>
 					<?php endif; ?>
 				</div>
@@ -619,6 +700,78 @@ class LD3_Connector {
 						<li><?php esc_html_e( 'Confirm the connection in LD3. WordPress issues the token server-to-server.', 'ld3-connector' ); ?></li>
 						<li><?php esc_html_e( 'You land back here with the site connected — nothing to paste, no Application Password.', 'ld3-connector' ); ?></li>
 					</ol>
+				</div>
+			</div>
+			<div class="ld3-card">
+				<div class="ld3-card-head"><span class="dashicons dashicons-admin-post ld3-icon"></span><h2><?php esc_html_e( 'Content and media capabilities', 'ld3-connector' ); ?></h2></div>
+				<div class="ld3-card-body">
+					<p><?php esc_html_e( 'LD3 discovers the REST-enabled content types on this site and respects the connected WordPress user permissions for every operation.', 'ld3-connector' ); ?></p>
+					<div class="ld3-metric-row">
+						<div class="ld3-metric"><strong><?php echo esc_html( (string) count( $editable_types ) ); ?></strong><span><?php esc_html_e( 'editable content types', 'ld3-connector' ); ?></span></div>
+						<div class="ld3-metric"><strong><?php echo esc_html( (string) count( $active_seo_providers ) ); ?></strong><span><?php esc_html_e( 'active SEO providers', 'ld3-connector' ); ?></span></div>
+						<div class="ld3-metric"><strong><?php echo current_user_can( 'upload_files' ) ? esc_html__( 'Available', 'ld3-connector' ) : esc_html__( 'Restricted', 'ld3-connector' ); ?></strong><span><?php esc_html_e( 'media uploads', 'ld3-connector' ); ?></span></div>
+					</div>
+					<ul class="ld3-resource-list">
+						<?php foreach ( $editable_types as $type ) : ?>
+							<li><strong><?php echo esc_html( $type->labels->name ); ?></strong><code><?php echo esc_html( ! empty( $type->rest_base ) ? $type->rest_base : $type->name ); ?></code></li>
+						<?php endforeach; ?>
+					</ul>
+					<p class="ld3-muted"><?php esc_html_e( 'Core endpoints:', 'ld3-connector' ); ?> <code>/wp-json/wp/v2/posts</code> · <code>/pages</code> · <code>/media</code></p>
+					<p class="ld3-muted"><?php esc_html_e( 'LD3 discovery:', 'ld3-connector' ); ?> <code>/wp-json/ld3/v1/capabilities</code> · <code>/content-types</code> · <code>/taxonomies</code> · <code>/authors</code></p>
+				</div>
+			</div>
+
+			<div class="ld3-card">
+				<div class="ld3-card-head"><span class="dashicons dashicons-search ld3-icon"></span><h2><?php esc_html_e( 'SEO integrations', 'ld3-connector' ); ?></h2></div>
+				<div class="ld3-card-body">
+					<p><?php esc_html_e( 'The connector detects supported SEO providers and routes metadata updates through provider-specific storage or REST APIs. No provider is selected automatically when several are active.', 'ld3-connector' ); ?></p>
+					<div class="ld3-provider-grid">
+						<?php foreach ( $seo_providers as $provider ) : ?>
+							<div class="ld3-provider">
+								<strong><?php echo esc_html( $provider['name'] ); ?></strong>
+								<span class="ld3-provider-state <?php echo ! empty( $provider['active'] ) ? 'is-active' : 'is-inactive'; ?>"><?php echo ! empty( $provider['active'] ) ? esc_html__( 'Active', 'ld3-connector' ) : esc_html__( 'Not detected', 'ld3-connector' ); ?></span>
+								<small><?php echo esc_html( implode( ', ', $provider['fields'] ) ); ?></small>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<p class="ld3-muted"><code>/wp-json/ld3/v1/seo/providers</code> · <code>/seo/posts/{id}</code></p>
+				</div>
+			</div>
+
+			<div class="ld3-card">
+				<div class="ld3-card-head"><span class="dashicons dashicons-controls-repeat ld3-icon"></span><h2><?php esc_html_e( 'Publication read-back and reconciliation', 'ld3-connector' ); ?></h2></div>
+				<div class="ld3-card-body">
+					<p><?php esc_html_e( 'LD3 writes package and version identifiers into two protected WordPress REST metadata fields. After a timeout, it can look up the exact package before attempting another delivery.', 'ld3-connector' ); ?></p>
+					<p class="ld3-muted"><code>meta.ld3_package_id</code> · <code>meta.ld3_version_id</code></p>
+					<p class="ld3-muted"><code>/wp-json/ld3/v1/publications/lookup?package_id=…</code></p>
+				</div>
+			</div>
+
+			<div class="ld3-card">
+				<div class="ld3-card-head"><span class="dashicons dashicons-list-view ld3-icon"></span><h2><?php esc_html_e( 'Recent activity', 'ld3-connector' ); ?></h2></div>
+				<div class="ld3-card-body">
+					<?php if ( empty( $activity ) ) : ?>
+						<p class="ld3-muted"><?php esc_html_e( 'No connector activity has been recorded yet.', 'ld3-connector' ); ?></p>
+					<?php else : ?>
+						<ul class="ld3-activity-list">
+							<?php foreach ( array_slice( $activity, 0, 10 ) as $item ) : ?>
+								<li>
+									<span class="ld3-activity-label"><?php echo esc_html( $item['label'] ?? '' ); ?></span>
+									<time><?php echo esc_html( $item['t'] ?? '' ); ?></time>
+									<?php if ( ! empty( $item['detail'] ) ) : ?><small><?php echo esc_html( $item['detail'] ); ?></small><?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+				</div>
+			</div>
+
+			<div class="ld3-card">
+				<div class="ld3-card-head"><span class="dashicons dashicons-shield ld3-icon"></span><h2><?php esc_html_e( 'Security and diagnostics', 'ld3-connector' ); ?></h2></div>
+				<div class="ld3-card-body">
+					<p><?php esc_html_e( 'The connector stores only a password hash for the connection credential. LD3 requests are mapped to the WordPress user who approved the connection and are subject to that user’s post, page and media capabilities.', 'ld3-connector' ); ?></p>
+					<p class="ld3-muted"><code>/wp-json/ld3/v1/diagnostics</code> (<?php esc_html_e( 'administrator only', 'ld3-connector' ); ?>)</p>
+					<p class="ld3-muted"><?php esc_html_e( 'WordPress:', 'ld3-connector' ); ?> <?php echo esc_html( get_bloginfo( 'version' ) ); ?> · <?php esc_html_e( 'PHP:', 'ld3-connector' ); ?> <?php echo esc_html( PHP_VERSION ); ?> · <?php esc_html_e( 'Connector:', 'ld3-connector' ); ?> <?php echo esc_html( LD3_CONNECTOR_VERSION ); ?></p>
 				</div>
 			</div>
 		</div>

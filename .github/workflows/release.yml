@@ -40,6 +40,7 @@ jobs:
             --exclude='.github' \
             --exclude='dist' \
             --exclude='node_modules' \
+            --exclude='tests' \
             --exclude='.DS_Store' \
             --exclude='*.zip' \
             ./ "$OUTDIR/$SLUG/"
