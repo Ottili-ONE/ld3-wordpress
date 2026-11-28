@@ -67,20 +67,46 @@ class LD3_Test_TSF { public function data() { return new LD3_Test_TSF_Data(); } 
 function is_wp_error( $value ) { return $value instanceof WP_Error; }
 $GLOBALS['ld3_yoast_abilities_enabled'] = false;
 $GLOBALS['ld3_yoast_ability_calls'] = array();
+$GLOBALS['ld3_yoast_ability_input_fields'] = array();
+$GLOBALS['ld3_yoast_ability_output_fields'] = array();
 $GLOBALS['ld3_yoast_ability_data'] = array(
 	'seo_title'             => 'Yoast SEO title',
+	'seo_title_rendered'    => 'Yoast SEO title | Site name',
 	'meta_description'      => 'Yoast description',
+	'meta_description_rendered' => 'Yoast description',
 	'focus_keyphrase'       => 'Yoast focus phrase',
 	'canonical'             => 'https://example.test/yoast',
+	'canonical_rendered'    => 'https://example.test/yoast',
 	'open_graph_title'      => 'Yoast Open Graph title',
+	'open_graph_title_rendered' => 'Yoast Open Graph title',
 	'open_graph_description'=> 'Yoast Open Graph description',
+	'open_graph_description_rendered' => 'Yoast Open Graph description',
 	'twitter_title'         => 'Yoast X title',
+	'twitter_title_rendered'=> 'Yoast X title',
 	'twitter_description'   => 'Yoast X description',
+	'twitter_description_rendered' => null,
+	'is_cornerstone'        => true,
+	'noindex'               => null,
+	'nofollow'              => false,
+	'noimageindex'          => false,
+	'noarchive'             => false,
+	'nosnippet'             => false,
+	'schema_page_type'      => 'WebPage',
+	'schema_article_type'   => 'NewsArticle',
+	'seo_score'             => 'good',
+	'readability_score'     => 'ok',
+	'inclusive_language_score' => 'good',
 );
 
 class LD3_Test_Yoast_Ability {
 	private $name;
 	public function __construct( $name ) { $this->name = $name; }
+	public function get_input_schema() {
+		return array( 'type' => 'object', 'properties' => array_fill_keys( $GLOBALS['ld3_yoast_ability_input_fields'], array() ) );
+	}
+	public function get_output_schema() {
+		return array( 'type' => 'array', 'items' => array( 'type' => 'object', 'properties' => array_fill_keys( $GLOBALS['ld3_yoast_ability_output_fields'], array() ) ) );
+	}
 	public function execute( $input = null ) {
 		$GLOBALS['ld3_yoast_ability_calls'][] = array( 'name' => $this->name, 'input' => $input );
 		if ( ! current_user_can( 'wpseo_edit_advanced_metadata' ) ) {
@@ -117,6 +143,19 @@ class LD3_Test_Yoast_Ability {
 		);
 	}
 }
+$GLOBALS['ld3_yoast_ability_input_fields'] = array(
+	'post_id', 'seo_title', 'meta_description', 'canonical', 'is_cornerstone', 'noindex', 'nofollow',
+	'noimageindex', 'noarchive', 'nosnippet', 'open_graph_title', 'open_graph_description',
+	'twitter_title', 'twitter_description', 'schema_page_type', 'schema_article_type',
+);
+$GLOBALS['ld3_yoast_ability_output_fields'] = array(
+	'post_id', 'post_title', 'permalink', 'post_type', 'post_status', 'seo_title', 'seo_title_rendered',
+	'meta_description', 'meta_description_rendered', 'focus_keyphrase', 'canonical', 'canonical_rendered',
+	'is_cornerstone', 'noindex', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet', 'open_graph_title',
+	'open_graph_title_rendered', 'open_graph_description', 'open_graph_description_rendered', 'twitter_title',
+	'twitter_title_rendered', 'twitter_description', 'twitter_description_rendered', 'schema_page_type', 'schema_article_type',
+	'seo_score', 'readability_score', 'inclusive_language_score',
+);
 function wp_has_ability( $name ) {
 	return ! empty( $GLOBALS['ld3_yoast_abilities_enabled'] )
 		&& in_array( $name, array( 'yoast-seo/get-post-seo-data', 'yoast-seo/update-post-seo-data' ), true );
@@ -179,13 +218,13 @@ function rest_do_request( $request ) {
 	if ( false !== strpos( $route, '/wp/v2/' ) ) {
 		if ( 'GET' === $method ) {
 			return new WP_REST_Response(
-				array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'] ?? array() ),
+				array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'] ?? array(), 'aioseo_head_json' => $GLOBALS['ld3_aioseo_head_json'] ?? array() ),
 				200
 			);
 		}
 		$body = $request->get_body_params();
 		$GLOBALS['ld3_aioseo_meta'] = array_merge( $GLOBALS['ld3_aioseo_meta'] ?? array(), $body['aioseo_meta_data'] ?? array() );
-		return new WP_REST_Response( array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'] ), 200 );
+		return new WP_REST_Response( array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'], 'aioseo_head_json' => $GLOBALS['ld3_aioseo_head_json'] ?? array() ), 200 );
 	}
 	$data = array();
 	if ( false !== strpos( $route, 'title-description-metas' ) ) {
@@ -299,12 +338,34 @@ seo_expect( 'Yoast read capability is reported after the advanced metadata permi
 seo_expect( 'Yoast write capability is reported after the advanced metadata permission is granted', true, $yoast_provider['write'] );
 seo_expect( 'Yoast modern Ability exposes focus keyword as read-only', false, in_array( 'focus_keyword', $yoast_provider['write_fields'], true ) );
 seo_expect( 'Yoast modern Ability retains focus keyword read support', true, in_array( 'focus_keyword', $yoast_provider['read_fields'], true ) );
+foreach ( array( 'noindex', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet', 'is_cornerstone', 'schema_page_type', 'schema_article_type' ) as $technical_field ) {
+	seo_expect( 'Yoast modern Ability advertises ' . $technical_field . ' as writable', true, in_array( $technical_field, $yoast_provider['write_fields'], true ) );
+}
+foreach ( array( 'title_rendered', 'description_rendered', 'canonical_url_rendered', 'og_title_rendered', 'og_description_rendered', 'twitter_title_rendered', 'twitter_description_rendered' ) as $rendered_field ) {
+	seo_expect( 'Yoast ' . $rendered_field . ' is read-only', false, in_array( $rendered_field, $yoast_provider['write_fields'], true ) );
+	seo_expect( 'Yoast ' . $rendered_field . ' is readable', true, in_array( $rendered_field, $yoast_provider['read_fields'], true ) );
+}
+foreach ( array( 'seo_score', 'readability_score', 'inclusive_language_score' ) as $score_field ) {
+	seo_expect( 'Yoast ' . $score_field . ' is read-only', false, in_array( $score_field, $yoast_provider['write_fields'], true ) );
+	seo_expect( 'Yoast ' . $score_field . ' is readable', true, in_array( $score_field, $yoast_provider['read_fields'], true ) );
+}
 
 $GLOBALS['ld3_yoast_ability_calls'] = array();
 $yoast_read = $integration->read_post( 7, 'yoast' );
 seo_expect( 'Yoast SEO reads through the native post SEO Ability', 'Yoast SEO title', $yoast_read['metadata']['title'] );
 seo_expect( 'Yoast focus keyphrase is normalized to LD3 focus_keyword', 'Yoast focus phrase', $yoast_read['metadata']['focus_keyword'] );
 seo_expect( 'Yoast canonical metadata is normalized to LD3 canonical_url', 'https://example.test/yoast', $yoast_read['metadata']['canonical_url'] );
+seo_expect( 'Yoast nullable noindex state is preserved', null, $yoast_read['metadata']['noindex'] );
+seo_expect( 'Yoast boolean cornerstone state is preserved', true, $yoast_read['metadata']['is_cornerstone'] );
+seo_expect( 'Yoast schema page type is exposed', 'WebPage', $yoast_read['metadata']['schema_page_type'] );
+seo_expect( 'Yoast rendered SEO title includes the active title template', 'Yoast SEO title | Site name', $yoast_read['metadata']['title_rendered'] );
+seo_expect( 'Yoast rendered description is exposed', 'Yoast description', $yoast_read['metadata']['description_rendered'] );
+seo_expect( 'Yoast rendered canonical URL is exposed', 'https://example.test/yoast', $yoast_read['metadata']['canonical_url_rendered'] );
+seo_expect( 'Yoast null rendered social output remains distinct from an empty override', null, $yoast_read['metadata']['twitter_description_rendered'] );
+seo_expect( 'Yoast SEO score is exposed as read-only quality metadata', 'good', $yoast_read['metadata']['seo_score'] );
+seo_expect( 'Yoast readability score is exposed as read-only quality metadata', 'ok', $yoast_read['metadata']['readability_score'] );
+seo_expect( 'Yoast inclusive language score is exposed as read-only quality metadata', 'good', $yoast_read['metadata']['inclusive_language_score'] );
+seo_expect( 'Yoast read response field inventory matches returned metadata', true, in_array( 'seo_score', $yoast_read['fields'], true ) );
 seo_expect( 'Yoast read invokes the exact post ID ability input', 7, $GLOBALS['ld3_yoast_ability_calls'][0]['input']['post_id'] );
 
 $yoast_update = $integration->update_post(
@@ -316,6 +377,14 @@ $yoast_update = $integration->update_post(
 		'canonical_url'       => 'https://example.test/new-canonical',
 		'og_title'             => 'New Open Graph title',
 		'twitter_description'  => 'New X description',
+		'is_cornerstone'        => true,
+		'noindex'               => true,
+		'nofollow'              => true,
+		'noimageindex'          => true,
+		'noarchive'             => false,
+		'nosnippet'             => true,
+		'schema_page_type'      => 'WebPage',
+		'schema_article_type'   => 'NewsArticle',
 	),
 	'yoast'
 );
@@ -328,10 +397,62 @@ seo_expect( 'Yoast focus keyword is reported as unsupported for modern writes', 
 seo_expect( 'Yoast canonical URL maps to canonical', 'https://example.test/new-canonical', $yoast_write['input']['canonical'] );
 seo_expect( 'Yoast Open Graph title maps to open_graph_title', 'New Open Graph title', $yoast_write['input']['open_graph_title'] );
 seo_expect( 'Yoast X description maps to twitter_description', 'New X description', $yoast_write['input']['twitter_description'] );
+seo_expect( 'Yoast noindex flag preserves boolean type', true, $yoast_write['input']['noindex'] );
+seo_expect( 'Yoast nofollow flag preserves boolean type', true, $yoast_write['input']['nofollow'] );
+seo_expect( 'Yoast noarchive false value is not converted to null', false, $yoast_write['input']['noarchive'] );
+seo_expect( 'Yoast cornerstone flag maps to the native Ability field', true, $yoast_write['input']['is_cornerstone'] );
+seo_expect( 'Yoast schema page type maps to the native Ability field', 'WebPage', $yoast_write['input']['schema_page_type'] );
+seo_expect( 'Yoast schema article type maps to the native Ability field', 'NewsArticle', $yoast_write['input']['schema_article_type'] );
 seo_expect( 'Yoast update response includes a verified read-back', 'Updated Yoast title', $yoast_update['metadata']['title'] );
+seo_expect( 'Yoast update verifies boolean flags without string coercion', true, $yoast_update['metadata']['noindex'] && $yoast_update['metadata']['nofollow'] );
+seo_expect( 'Yoast update verifies schema type values', 'NewsArticle', $yoast_update['metadata']['schema_article_type'] );
+$yoast_null_update = $integration->update_post( 7, array( 'noindex' => null, 'schema_page_type' => null ), 'yoast' );
+seo_expect( 'Yoast noindex null clears the override and preserves the default', true, is_array( $yoast_null_update ) && null === $yoast_null_update['metadata']['noindex'] );
+seo_expect( 'Yoast schema null clears the custom schema page type', true, is_array( $yoast_null_update ) && null === $yoast_null_update['metadata']['schema_page_type'] );
+$yoast_force_index = $integration->update_post( 7, array( 'noindex' => false ), 'yoast' );
+seo_expect( 'Yoast noindex false explicitly forces indexing rather than clearing the override', true, is_array( $yoast_force_index ) && false === $yoast_force_index['metadata']['noindex'] );
+$yoast_bad_flag = $integration->update_post( 7, array( 'noindex' => 'true' ), 'yoast' );
+seo_expect( 'Yoast technical flags reject string booleans', true, is_wp_error( $yoast_bad_flag ) );
+seo_expect( 'Yoast technical flag type errors identify the stable validation code', 'ld3_seo_value_invalid', $yoast_bad_flag->get_error_code() );
+$yoast_score_write = $integration->update_post( 7, array( 'seo_score' => 'good' ), 'yoast' );
+seo_expect( 'Yoast analysis scores cannot be written by callers', true, is_wp_error( $yoast_score_write ) );
+seo_expect( 'Yoast score write attempts are reported as unsupported fields', array( 'seo_score' ), $yoast_score_write->get_error_data()['unsupported_fields'] );
+$yoast_rendered_write = $integration->update_post( 7, array( 'title_rendered' => 'Forged rendered title' ), 'yoast' );
+seo_expect( 'Yoast rendered output cannot be written by callers', true, is_wp_error( $yoast_rendered_write ) );
+seo_expect( 'Yoast rendered output write attempts are reported as unsupported fields', array( 'title_rendered' ), $yoast_rendered_write->get_error_data()['unsupported_fields'] );
 
+$GLOBALS['ld3_yoast_abilities_enabled'] = true;
+$GLOBALS['ld3_seo_caps'] = array( 'wpseo_edit_advanced_metadata' => true );
+$GLOBALS['ld3_yoast_ability_input_fields'] = array( 'post_id', 'seo_title', 'meta_description', 'canonical' );
+$GLOBALS['ld3_yoast_ability_output_fields'] = array( 'post_id', 'seo_title', 'meta_description', 'canonical' );
+$older_yoast_provider = $integration->get_providers()[1];
+seo_expect( 'Older Yoast Ability schemas do not advertise technical fields they do not accept', false, in_array( 'noindex', $older_yoast_provider['write_fields'], true ) );
+seo_expect( 'Older Yoast Ability schemas do not advertise unavailable quality scores', false, in_array( 'seo_score', $older_yoast_provider['read_fields'], true ) );
+seo_expect( 'Older Yoast Ability schemas do not advertise fields missing from the installed read schema', false, in_array( 'focus_keyword', $older_yoast_provider['read_fields'], true ) );
+$older_yoast_write = $integration->update_post( 7, array( 'noindex' => true ), 'yoast' );
+seo_expect( 'Older Yoast Ability schemas refuse technical fields absent from the write schema', true, is_wp_error( $older_yoast_write ) );
+seo_expect( 'Older Yoast Ability unsupported field response is stable', 'ld3_seo_fields_unsupported', $older_yoast_write->get_error_code() );
+$GLOBALS['ld3_yoast_ability_input_fields'] = array(
+	'post_id', 'seo_title', 'meta_description', 'canonical', 'is_cornerstone', 'noindex', 'nofollow',
+	'noimageindex', 'noarchive', 'nosnippet', 'open_graph_title', 'open_graph_description',
+	'twitter_title', 'twitter_description', 'schema_page_type', 'schema_article_type',
+);
+$GLOBALS['ld3_yoast_ability_output_fields'] = array(
+	'post_id', 'post_title', 'permalink', 'post_type', 'post_status', 'seo_title', 'seo_title_rendered',
+	'meta_description', 'meta_description_rendered', 'focus_keyphrase', 'canonical', 'canonical_rendered',
+	'is_cornerstone', 'noindex', 'nofollow', 'noimageindex', 'noarchive', 'nosnippet', 'open_graph_title',
+	'open_graph_title_rendered', 'open_graph_description', 'open_graph_description_rendered', 'twitter_title',
+	'twitter_title_rendered', 'twitter_description', 'twitter_description_rendered', 'schema_page_type', 'schema_article_type',
+	'seo_score', 'readability_score', 'inclusive_language_score',
+);
 $GLOBALS['ld3_yoast_abilities_enabled'] = false;
-$GLOBALS['ld3_seo_caps'] = array();
+$legacy_yoast_provider = $integration->get_providers()[1];
+seo_expect( 'Legacy Yoast adapter does not advertise modern-only noindex controls', false, in_array( 'noindex', $legacy_yoast_provider['write_fields'], true ) );
+seo_expect( 'Legacy Yoast adapter does not advertise modern-only quality scores', false, in_array( 'seo_score', $legacy_yoast_provider['read_fields'], true ) );
+$legacy_yoast_technical_write = $integration->update_post( 7, array( 'noindex' => true ), 'yoast' );
+seo_expect( 'Legacy Yoast adapter refuses modern-only technical fields', true, is_wp_error( $legacy_yoast_technical_write ) );
+seo_expect( 'Legacy Yoast unsupported field response is stable', 'ld3_seo_fields_unsupported', $legacy_yoast_technical_write->get_error_code() );
+$GLOBALS['ld3_yoast_abilities_enabled'] = true;
 
 $GLOBALS['ld3_seo_test_options']['active_plugins'] = array( 'wp-seopress/seopress.php' );
 $GLOBALS['ld3_seo_rest_requests'] = array();
@@ -412,6 +533,13 @@ seo_expect( 'Rank Math permission refusal includes the REST response status', 40
 unset( $GLOBALS['ld3_rank_math_denied'] );
 
 $GLOBALS['ld3_seo_test_options']['active_plugins'] = array( 'all-in-one-seo-pack/all_in_one_seo_pack.php' );
+$GLOBALS['ld3_aioseo_meta'] = array( 'title' => 'AIOSEO title', 'description' => 'AIOSEO description' );
+$GLOBALS['ld3_aioseo_head_json'] = array(
+	'title' => 'AIOSEO rendered title',
+	'description' => 'AIOSEO rendered description',
+	'open_graph' => array( 'title' => 'AIOSEO social title' ),
+	'schema' => array( array( '@type' => 'Article' ) ),
+);
 $GLOBALS['ld3_seo_caps'] = array(
 	'aioseo_page_general_settings' => false,
 	'aioseo_page_social_settings'  => false,
@@ -419,10 +547,15 @@ $GLOBALS['ld3_seo_caps'] = array(
 	'aioseo_page_advanced_settings'=> false,
 );
 $aioseo_provider = $integration->get_providers()[2];
+seo_expect( 'AIOSEO reports its opaque rendered head JSON as a read-only output', array( 'rendered_output' ), $aioseo_provider['read_outputs'] );
+seo_expect( 'AIOSEO does not advertise rendered head JSON as a writable metadata field', false, in_array( 'rendered_output', $aioseo_provider['write_fields'], true ) );
 seo_expect( 'AIOSEO plugin detection does not grant writes without any provider capability', false, $aioseo_provider['write'] );
 seo_expect( 'AIOSEO post metadata can be read with WordPress post access without a plugin-specific setting capability', true, $aioseo_provider['read'] );
 $aioseo_read_allowed = $integration->read_post( 7, 'aioseo' );
 seo_expect( 'AIOSEO metadata reads use the native REST response', true, is_array( $aioseo_read_allowed ) );
+seo_expect( 'AIOSEO rendered head JSON is returned unchanged', $GLOBALS['ld3_aioseo_head_json'], $aioseo_read_allowed['rendered_output'] );
+$aioseo_get_request = end( $GLOBALS['ld3_seo_rest_requests'] );
+seo_expect( 'AIOSEO read requests include the official rendered head JSON field', 'id,aioseo_meta_data,aioseo_head_json', $aioseo_get_request->get_param( '_fields' ) );
 $aioseo_write_denied = $integration->update_post( 7, array( 'title' => 'Denied write' ), 'aioseo' );
 seo_expect( 'AIOSEO metadata writes are refused when all four provider capabilities are absent', true, is_wp_error( $aioseo_write_denied ) );
 seo_expect( 'AIOSEO denied writes return a stable permission error', 'ld3_aioseo_forbidden', $aioseo_write_denied->get_error_code() );
@@ -464,6 +597,7 @@ foreach ( array( 'general', 'social', 'schema', 'advanced' ) as $permission ) {
 		true,
 		is_array( $permission_update ) && 'AIOSEO ' . $permission . ' permission' === $permission_update['metadata']['title']
 	);
+seo_expect( 'AIOSEO update returns the refreshed rendered head JSON', $GLOBALS['ld3_aioseo_head_json'], $permission_update['rendered_output'] );
 }
 $GLOBALS['ld3_seo_caps'] = array( 'aioseo_page_general_settings' => true );
 

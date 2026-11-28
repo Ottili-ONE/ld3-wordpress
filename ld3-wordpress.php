@@ -42,6 +42,7 @@ require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-api-client.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-seo-integration.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-siteorigin-integration.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-wordpress-api.php';
+require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-events-calendar-api.php';
 require_once LD3_CONNECTOR_DIR . 'includes/class-ld3-connector.php';
 
 /**

@@ -37,7 +37,11 @@ The plugin is designed for real WordPress installations rather than a fixed demo
 * Returns a conflict when multiple posts claim one package ID; this is a reconciliation case, not a reason to create another post.
 * Exposes the current user's publish, edit and media capabilities to LD3.
 
-LD3 sends standard WordPress posts through /wp-json/wp/v2/posts. When a WordPress connection explicitly selects the SiteOrigin editor mode, LD3 uses the authenticated /wp-json/ld3/v1/siteorigin publishing routes. The connector writes the SiteOrigin panels_data layout and SiteOrigin-rendered post_content fallback together; updates replace the first SiteOrigin Editor widget while preserving all other widgets and layout data. A protected post-meta marker reconciles uncertain creates without relying on HTML comments that WordPress may sanitize. The plugin does not independently publish content or bypass LD3's publication approval policy.
+LD3 sends standard WordPress posts through /wp-json/wp/v2/posts. When a WordPress connection explicitly selects the SiteOrigin editor mode, LD3 uses the authenticated /wp-json/ld3/v1/siteorigin publishing routes. The connector writes the SiteOrigin panels_data layout and SiteOrigin-rendered post_content fallback together; updates replace the first SiteOrigin Editor widget while preserving all other widgets and layout data. A protected post-meta marker reconciles uncertain creates without relying on HTML comments that WordPress may sanitize.
+
+The optional The Events Calendar integration adds a separate event resource. It detects the TEC event ORM and exposes event capabilities, creation, update, package-idempotency lookup and authenticated read-back under /wp-json/ld3/v1/events-calendar/. Event creation and venue/organizer creation use TEC's public ORM repositories. The integration does not write arbitrary TEC private metadata. LD3 verifies dates, timezone, URL, cost, venue, organizer, categories and featured media against the event read-back before it records a confirmed publication. Events are available only when The Events Calendar is installed and active.
+
+The plugin does not independently publish content or bypass LD3's publication approval policy.
 
 = SEO integrations =
 
@@ -51,9 +55,11 @@ The connector detects these supported plugins:
 
 Per-post metadata fields are reported per provider. Supported fields include SEO title, meta description, focus keyword, canonical URL and Open Graph/Twitter titles and descriptions where the provider exposes those fields. Provider discovery distinguishes readable fields from writable fields with `read_fields` and `write_fields`; this matters for provider APIs with read-only metadata.
 
+On WordPress 6.9+ sites where the current Yoast SEO post Abilities are registered, LD3 also exposes the technical controls `noindex`, `nofollow`, `noimageindex`, `noarchive`, `nosnippet`, `is_cornerstone`, `schema_page_type` and `schema_article_type`. Boolean values remain booleans; `noindex` and schema types accept `null` to restore the site's default. Yoast's rendered SEO title, description, canonical URL and social previews are exposed as read-only values, so LD3 can distinguish custom overrides from the actual output after site templates are applied. The `seo_score`, `readability_score` and `inclusive_language_score` are also exposed as read-only quality signals. The focus keyphrase, rendered values and quality scores are never advertised as writable. Older Yoast installations keep the legacy metadata adapter and do not claim support for these modern-only fields.
+
 Provider behavior:
 
-* **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Reads use WordPress edit-post permission. REST writes require any one of AIOSEO's documented general, social, schema or advanced settings capabilities.
+* **AIOSEO:** Reads and updates the documented `aioseo_meta_data` field on the native WordPress REST post endpoint. Reads also return the provider's `aioseo_head_json` unchanged as the read-only `rendered_output`, including the rendered social and schema data without guessing its internal shape. Reads use WordPress edit-post permission. REST writes require any one of AIOSEO's documented general, social, schema or advanced settings capabilities.
 * **SEOPress:** Reads and writes through SEOPress' own per-post REST endpoints for title/description, target keywords, social settings and robots/canonical settings. Partial multi-endpoint updates are surfaced as errors with the successful and failed portions; callers should read the post back before retrying.
 * **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. The modern Ability supports focus_keyphrase reads but does not include that field in its write schema, so it is advertised as read-only in this mode. Older installations use Yoast's WPSEO_Meta public API for both reads and writes.
 * **Rank Math:** Uses the native /rankmath/v1/updateMeta REST endpoint for writes and verifies the result through the provider's post metadata.
@@ -94,6 +100,11 @@ All LD3-specific routes use /wp-json/ld3/v1/. Except for the one-time token exch
 | GET | /siteorigin/lookup?marker=... | Find the exact post from an uncertain SiteOrigin create using a protected marker |
 | POST | /siteorigin/posts | Create a post and its SiteOrigin layout + rendered fallback in one request |
 | POST | /siteorigin/posts/{id} | Update the SiteOrigin Editor widget and preserve all other layout widgets |
+| GET | /events-calendar/capabilities | Edit any content type; detect TEC and discover event permissions |
+| GET | /events-calendar/publications/lookup?package_id=...&version_id=... | Edit the matching event; package reconciliation |
+| POST | /events-calendar/events | Create/resume or update one LD3 package event |
+| GET | /events-calendar/events/{event_id} | Edit the requested event; authenticated read-back |
+| POST | /events-calendar/events/{event_id} | Edit an event owned by the supplied LD3 package |
 | GET | /seo/providers | Edit at least one REST-enabled content type; provider discovery |
 | GET | /seo/posts/{id} | Edit the requested post; read per-post metadata |
 | POST | /seo/posts/{id} | Edit the requested post and satisfy provider permissions |
@@ -171,6 +182,7 @@ The standalone test suite is exercised on PHP 7.4 and PHP 8.2 (the plugin runtim
 * php tests/connect-flow.test.php
 * php tests/seo-integration.test.php
 * php tests/wordpress-api.test.php
+* php tests/events-calendar-api.test.php
 * php tests/uninstall.test.php
 
 GitHub Actions lints every PHP file and runs all six behavioral suites on the self-hosted PHP 8.4 runner. Release validation additionally runs the same full suite on PHP 7.4 and PHP 8.2.
@@ -184,6 +196,10 @@ No. LD3 is the publishing client. WordPress exposes native REST content and medi
 = Does it replace WordPress Application Passwords? =
 
 Yes. The one-time LD3 connect flow issues a dedicated hashed token. The LD3 publisher authenticates with the dedicated ld3 Basic-auth username. No personal WordPress password is stored.
+
+= Does it support The Events Calendar? =
+
+Yes, when The Events Calendar is installed and active. The connector exposes a separate authenticated event API at /wp-json/ld3/v1/events-calendar/. LD3 discovers the plugin and the connected user's event capabilities before it sends. Event writes use the TEC public ORM; retries reconcile by LD3 package ID, and a publication is confirmed only after the event can be read back and checked.
 
 = Does it support custom post types? =
 
