@@ -15,8 +15,8 @@ concurrency:
 jobs:
   php-lint:
     name: PHP ${{ matrix.php-version }} syntax and connector tests
-    runs-on: [self-hosted, Linux, X64]
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -24,36 +24,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Set up PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
       - name: Lint PHP and run connector behavior suites
         shell: bash
         run: |
           set -euo pipefail
 
-          PHP_IMAGE="php:${{ matrix.php-version }}-cli"
-          if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-            docker pull "$PHP_IMAGE"
-            PHP=(docker run --rm -v "$GITHUB_WORKSPACE:/workspace" -w /workspace "$PHP_IMAGE")
-          elif command -v php >/dev/null 2>&1; then
-            ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
-            if [[ "$ACTUAL_PHP" != "${{ matrix.php-version }}" ]]; then
-              echo "Expected PHP ${{ matrix.php-version }}, found $ACTUAL_PHP and no accessible Docker daemon." >&2
-              exit 1
-            fi
-            PHP=(php)
-            php -v
-          else
-            echo "PHP ${{ matrix.php-version }} runtime unavailable: no accessible Docker daemon or matching system PHP." >&2
+          ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
+          if [[ "$ACTUAL_PHP" != "${{ matrix.php-version }}" ]]; then
+            echo "Expected PHP ${{ matrix.php-version }}, found $ACTUAL_PHP." >&2
             exit 1
           fi
+          php -v
 
           while IFS= read -r -d '' file; do
-            "${PHP[@]}" -l "$file"
+            php -l "$file"
           done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
 
-          "${PHP[@]}" tests/api-client.test.php
-          "${PHP[@]}" tests/connector-auth.test.php
-          "${PHP[@]}" tests/connect-flow.test.php
-          "${PHP[@]}" tests/seo-integration.test.php
-          "${PHP[@]}" tests/wordpress-api.test.php
-          "${PHP[@]}" tests/uninstall.test.php
+          php tests/api-client.test.php
+          php tests/connector-auth.test.php
+          php tests/connect-flow.test.php
+          php tests/seo-integration.test.php
+          php tests/wordpress-api.test.php
+          php tests/uninstall.test.php
           git diff --check
