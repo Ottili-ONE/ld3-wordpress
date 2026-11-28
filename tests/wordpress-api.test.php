@@ -25,6 +25,12 @@ class WPSEO_Meta {
 	public static function set_value( $key, $value, $post_id ) { $GLOBALS['ld3_seo_meta'][ (int) $post_id ][ $key ] = $value; }
 	public static function get_value( $key, $post_id ) { return $GLOBALS['ld3_seo_meta'][ (int) $post_id ][ $key ] ?? ''; }
 }
+function wp_has_ability( $name ) {
+	return ! empty( $GLOBALS['ld3_yoast_abilities_enabled'] ) && in_array( $name, array( 'yoast-seo/get-post-seo-data', 'yoast-seo/update-post-seo-data' ), true );
+}
+function wp_get_ability( $name ) {
+	return wp_has_ability( $name ) ? new stdClass() : null;
+}
 function is_wp_error( $value ) { return $value instanceof WP_Error; }
 function __( $message, $domain = '' ) { return $message; }
 function sanitize_text_field( $value ) { return trim( strip_tags( (string) $value ) ); }
@@ -396,6 +402,19 @@ $partial_seo_update = $api->rest_seo_update_meta(
 api_expect( 'publishing SEO contract rejects an unsupported field', true, is_wp_error( $partial_seo_update ) );
 api_expect( 'publishing SEO contract returns a stable unsupported-field error', 'ld3_seo_fields_unsupported', $partial_seo_update->get_error_code() );
 api_expect( 'publishing SEO contract does not partially write a supported field', 'LD3 verified title', WPSEO_Meta::get_value( 'title', 31 ) );
+
+// Yoast's current Ability reads focus_keyphrase but does not accept it in update-post-seo-data.
+$GLOBALS['ld3_yoast_abilities_enabled'] = true;
+$modern_yoast_capabilities = $api->rest_seo_capabilities();
+api_expect( 'current Yoast Ability advertises the title field', true, $modern_yoast_capabilities['fields']['title'] ?? false );
+api_expect( 'current Yoast Ability does not advertise focus_keyword as writable', false, $modern_yoast_capabilities['fields']['focus_keyword'] ?? false );
+$modern_yoast_focus_update = $api->rest_seo_update_meta(
+	new LD3_Test_Request( array( 'post_id' => 31 ), array( 'focus_keyword' => 'not writable on the current Ability' ) )
+);
+api_expect( 'current Yoast Ability refuses a focus_keyword write', true, is_wp_error( $modern_yoast_focus_update ) );
+api_expect( 'current Yoast Ability returns the unsupported-field error', 'ld3_seo_fields_unsupported', $modern_yoast_focus_update->get_error_code() );
+api_expect( 'current Yoast Ability leaves existing title metadata untouched', 'LD3 verified title', WPSEO_Meta::get_value( 'title', 31 ) );
+$GLOBALS['ld3_yoast_abilities_enabled'] = false;
 
 // Multiple active plugins are never silently resolved to the first one.
 $GLOBALS['ld3_active_plugins'] = array( 'wordpress-seo/wp-seo.php', 'wp-seopress/seopress.php' );

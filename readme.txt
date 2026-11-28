@@ -55,7 +55,7 @@ Provider behavior:
 
 * **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Both operations require AIOSEO's general metadata capability in addition to the WordPress post-edit permission.
 * **SEOPress:** Reads and writes through SEOPress' own per-post REST endpoints for title/description, target keywords, social settings and robots/canonical settings. Partial multi-endpoint updates are surfaced as errors with the successful and failed portions; callers should read the post back before retrying.
-* **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. Older installations use Yoast's WPSEO_Meta public API.
+* **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. The current Ability can return the focus keyphrase but does not accept it as an update field, so LD3 reports it as read-only. Older installations use Yoast's WPSEO_Meta public API, which supports the legacy focus-keyword field.
 * **Rank Math:** Uses the native /rankmath/v1/updateMeta REST endpoint for writes and verifies the result through the provider's post metadata.
 * **The SEO Framework:** Uses the public Post metadata API exposed through tsf()->data()->plugin()->post(), including read-back after writes. Unsupported plugin versions are reported as unavailable instead of silently writing unknown metadata keys.
 

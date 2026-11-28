@@ -297,6 +297,8 @@ $GLOBALS['ld3_seo_caps']['wpseo_edit_advanced_metadata'] = true;
 $yoast_provider = $integration->get_providers()[1];
 seo_expect( 'Yoast read capability is reported after the advanced metadata permission is granted', true, $yoast_provider['read'] );
 seo_expect( 'Yoast write capability is reported after the advanced metadata permission is granted', true, $yoast_provider['write'] );
+seo_expect( 'current Yoast Ability capability does not advertise focus keyphrase as writable', false, in_array( 'focus_keyword', $yoast_provider['fields'], true ) );
+seo_expect( 'current Yoast Ability still advertises its supported canonical field', true, in_array( 'canonical_url', $yoast_provider['fields'], true ) );
 
 $GLOBALS['ld3_yoast_ability_calls'] = array();
 $yoast_read = $integration->read_post( 7, 'yoast' );
@@ -310,7 +312,6 @@ $yoast_update = $integration->update_post(
 	array(
 		'title'               => 'Updated Yoast title',
 		'description'         => 'Updated Yoast description',
-		'focus_keyword'       => 'updated keyphrase',
 		'canonical_url'       => 'https://example.test/new-canonical',
 		'og_title'             => 'New Open Graph title',
 		'twitter_description'  => 'New X description',
@@ -321,8 +322,16 @@ seo_expect( 'Yoast SEO updates through the native post SEO Ability', true, is_ar
 $yoast_write = $GLOBALS['ld3_yoast_ability_calls'][1];
 seo_expect( 'Yoast SEO title maps to seo_title', 'Updated Yoast title', $yoast_write['input']['seo_title'] );
 seo_expect( 'Yoast description maps to meta_description', 'Updated Yoast description', $yoast_write['input']['meta_description'] );
-seo_expect( 'Yoast focus keyword maps to focus_keyphrase', 'updated keyphrase', $yoast_write['input']['focus_keyphrase'] );
 seo_expect( 'Yoast canonical URL maps to canonical', 'https://example.test/new-canonical', $yoast_write['input']['canonical'] );
+$yoast_focus_update = $integration->update_post( 7, array( 'focus_keyword' => 'unsupported keyphrase' ), 'yoast' );
+seo_expect( 'current Yoast Ability refuses a focus keyphrase write', true, is_wp_error( $yoast_focus_update ) );
+seo_expect( 'current Yoast focus keyphrase refusal has a stable error', 'ld3_seo_fields_unsupported', $yoast_focus_update->get_error_code() );
+seo_expect( 'current Yoast focus keyphrase refusal reports the unsupported field', array( 'focus_keyword' ), $yoast_focus_update->get_error_data()['unsupported_fields'] );
+seo_expect( 'current Yoast focus keyphrase refusal does not execute another write ability', 3, count( $GLOBALS['ld3_yoast_ability_calls'] ) );
+$yoast_case_variant = $integration->update_post( 7, array( 'FOCUS_KEYWORD' => 'case variant' ), 'yoast' );
+seo_expect( 'current Yoast refuses case-variant focus keyword field names after sanitization', true, is_wp_error( $yoast_case_variant ) );
+seo_expect( 'case-variant focus keyword refusal uses the unsupported-field error', 'ld3_seo_fields_unsupported', $yoast_case_variant->get_error_code() );
+seo_expect( 'case-variant refusal does not invoke another Yoast Ability', 3, count( $GLOBALS['ld3_yoast_ability_calls'] ) );
 seo_expect( 'Yoast Open Graph title maps to open_graph_title', 'New Open Graph title', $yoast_write['input']['open_graph_title'] );
 seo_expect( 'Yoast X description maps to twitter_description', 'New X description', $yoast_write['input']['twitter_description'] );
 seo_expect( 'Yoast update response includes a verified read-back', 'Updated Yoast title', $yoast_update['metadata']['title'] );

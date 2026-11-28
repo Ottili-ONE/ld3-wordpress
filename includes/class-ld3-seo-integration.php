@@ -228,12 +228,18 @@ class LD3_SEO_Integration {
 				}
 			}
 
+			$supported_fields = array_keys( $definition['fields'] );
+			if ( 'yoast' === $slug && $this->yoast_abilities_available() ) {
+				// The current Yoast Ability exposes focus_keyphrase in read results, but not in its update input schema.
+				$supported_fields = array_values( array_diff( $supported_fields, array( 'focus_keyword' ) ) );
+			}
+
 			$result[] = array(
 				'id'                 => $slug,
 				'name'               => $definition['name'],
 				'active'             => (bool) $active,
 				'version'            => defined( $definition['version_constant'] ) ? (string) constant( $definition['version_constant'] ) : '',
-				'fields'             => array_keys( $definition['fields'] ),
+				'fields'             => $supported_fields,
 				'read'               => (bool) ( $active && $can_edit_content && $can_read_seo ),
 				'write'              => (bool) ( $active && $can_edit_content && $can_write_seo ),
 				'write_permissions'  => $permissions,
@@ -417,6 +423,13 @@ class LD3_SEO_Integration {
 		$provider = $this->resolve_provider( $provider_slug );
 		if ( is_wp_error( $provider ) ) {
 			return $provider;
+		}
+		if ( 'yoast' === $provider['id'] && $this->yoast_abilities_available() && in_array( 'focus_keyword', array_map( 'sanitize_key', array_keys( $metadata ) ), true ) ) {
+			return new WP_Error(
+				'ld3_seo_fields_unsupported',
+				__( 'The current Yoast SEO Ability can read the focus keyphrase but does not accept it as an update field.', 'ld3-connector' ),
+				array( 'status' => 400, 'unsupported_fields' => array( 'focus_keyword' ) )
+			);
 		}
 		if ( 'aioseo' === $provider['id'] && ! current_user_can( 'aioseo_page_general_settings' ) ) {
 			return new WP_Error( 'ld3_aioseo_forbidden', __( 'The connected WordPress user lacks the AIOSEO general metadata capability.', 'ld3-connector' ), array( 'status' => 403 ) );
