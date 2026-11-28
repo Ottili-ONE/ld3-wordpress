@@ -297,6 +297,8 @@ $GLOBALS['ld3_seo_caps']['wpseo_edit_advanced_metadata'] = true;
 $yoast_provider = $integration->get_providers()[1];
 seo_expect( 'Yoast read capability is reported after the advanced metadata permission is granted', true, $yoast_provider['read'] );
 seo_expect( 'Yoast write capability is reported after the advanced metadata permission is granted', true, $yoast_provider['write'] );
+seo_expect( 'Yoast modern Ability exposes focus keyword as read-only', false, in_array( 'focus_keyword', $yoast_provider['write_fields'], true ) );
+seo_expect( 'Yoast modern Ability retains focus keyword read support', true, in_array( 'focus_keyword', $yoast_provider['read_fields'], true ) );
 
 $GLOBALS['ld3_yoast_ability_calls'] = array();
 $yoast_read = $integration->read_post( 7, 'yoast' );
@@ -321,7 +323,8 @@ seo_expect( 'Yoast SEO updates through the native post SEO Ability', true, is_ar
 $yoast_write = $GLOBALS['ld3_yoast_ability_calls'][1];
 seo_expect( 'Yoast SEO title maps to seo_title', 'Updated Yoast title', $yoast_write['input']['seo_title'] );
 seo_expect( 'Yoast description maps to meta_description', 'Updated Yoast description', $yoast_write['input']['meta_description'] );
-seo_expect( 'Yoast focus keyword maps to focus_keyphrase', 'updated keyphrase', $yoast_write['input']['focus_keyphrase'] );
+seo_expect( 'Yoast focus keyword is not sent to the modern write Ability', false, array_key_exists( 'focus_keyphrase', $yoast_write['input'] ) );
+seo_expect( 'Yoast focus keyword is reported as unsupported for modern writes', array( 'focus_keyword' ), $yoast_update['unsupported_fields'] );
 seo_expect( 'Yoast canonical URL maps to canonical', 'https://example.test/new-canonical', $yoast_write['input']['canonical'] );
 seo_expect( 'Yoast Open Graph title maps to open_graph_title', 'New Open Graph title', $yoast_write['input']['open_graph_title'] );
 seo_expect( 'Yoast X description maps to twitter_description', 'New X description', $yoast_write['input']['twitter_description'] );
@@ -416,20 +419,53 @@ $GLOBALS['ld3_seo_caps'] = array(
 	'aioseo_page_advanced_settings'=> false,
 );
 $aioseo_provider = $integration->get_providers()[2];
-seo_expect( 'AIOSEO plugin detection does not grant writes without its own capabilities', false, $aioseo_provider['write'] );
-$aioseo_read_denied = $integration->read_post( 7, 'aioseo' );
-seo_expect( 'AIOSEO metadata reads enforce the provider general capability', true, is_wp_error( $aioseo_read_denied ) );
-seo_expect( 'AIOSEO denied reads return a stable permission error', 'ld3_aioseo_forbidden', $aioseo_read_denied->get_error_code() );
+seo_expect( 'AIOSEO plugin detection does not grant writes without any provider capability', false, $aioseo_provider['write'] );
+seo_expect( 'AIOSEO post metadata can be read with WordPress post access without a plugin-specific setting capability', true, $aioseo_provider['read'] );
+$aioseo_read_allowed = $integration->read_post( 7, 'aioseo' );
+seo_expect( 'AIOSEO metadata reads use the native REST response', true, is_array( $aioseo_read_allowed ) );
 $aioseo_write_denied = $integration->update_post( 7, array( 'title' => 'Denied write' ), 'aioseo' );
-seo_expect( 'AIOSEO metadata writes enforce the provider general capability', true, is_wp_error( $aioseo_write_denied ) );
+seo_expect( 'AIOSEO metadata writes are refused when all four provider capabilities are absent', true, is_wp_error( $aioseo_write_denied ) );
 seo_expect( 'AIOSEO denied writes return a stable permission error', 'ld3_aioseo_forbidden', $aioseo_write_denied->get_error_code() );
 $GLOBALS['ld3_seo_caps']['aioseo_page_social_settings'] = true;
 $aioseo_provider = $integration->get_providers()[2];
-seo_expect( 'an AIOSEO social-only permission does not advertise general metadata as writable', false, $aioseo_provider['write'] );
+seo_expect( 'AIOSEO social capability independently enables REST updates', true, $aioseo_provider['write'] );
+seo_expect( 'AIOSEO permission inventory preserves the social grant', true, $aioseo_provider['write_permissions']['social'] );
 $GLOBALS['ld3_seo_caps']['aioseo_page_general_settings'] = true;
 $aioseo_provider = $integration->get_providers()[2];
 seo_expect( 'AIOSEO general metadata capability enables provider writes', true, $aioseo_provider['write'] );
+$GLOBALS['ld3_seo_caps']['aioseo_page_general_settings'] = false;
+$GLOBALS['ld3_seo_caps']['aioseo_page_social_settings'] = false;
+$GLOBALS['ld3_seo_caps']['aioseo_page_schema_settings'] = true;
+$aioseo_provider = $integration->get_providers()[2];
+seo_expect( 'AIOSEO schema permission independently enables REST updates', true, $aioseo_provider['write'] );
+$GLOBALS['ld3_seo_caps']['aioseo_page_schema_settings'] = false;
+$GLOBALS['ld3_seo_caps']['aioseo_page_advanced_settings'] = true;
+$aioseo_provider = $integration->get_providers()[2];
+seo_expect( 'AIOSEO advanced permission independently enables REST updates', true, $aioseo_provider['write'] );
+$GLOBALS['ld3_seo_caps']['aioseo_page_advanced_settings'] = false;
+$GLOBALS['ld3_seo_caps']['aioseo_page_general_settings'] = true;
 seo_expect( 'AIOSEO write mode uses its native REST metadata field', 'aioseo_rest_api', $aioseo_provider['write_mode'] );
+
+foreach ( array( 'general', 'social', 'schema', 'advanced' ) as $permission ) {
+	$GLOBALS['ld3_seo_caps'] = array(
+		'aioseo_page_general_settings'  => false,
+		'aioseo_page_social_settings'   => false,
+		'aioseo_page_schema_settings'   => false,
+		'aioseo_page_advanced_settings' => false,
+	);
+	$GLOBALS['ld3_seo_caps'][ 'aioseo_page_' . $permission . '_settings' ] = true;
+	$permission_update = $integration->update_post(
+		7,
+		array( 'title' => 'AIOSEO ' . $permission . ' permission' ),
+		'aioseo'
+	);
+	seo_expect(
+		'AIOSEO ' . $permission . ' capability authorizes a real REST update and read-back',
+		true,
+		is_array( $permission_update ) && 'AIOSEO ' . $permission . ' permission' === $permission_update['metadata']['title']
+	);
+}
+$GLOBALS['ld3_seo_caps'] = array( 'aioseo_page_general_settings' => true );
 
 $GLOBALS['ld3_seo_rest_requests'] = array();
 $aioseo_update = $integration->update_post(

@@ -49,13 +49,13 @@ The connector detects these supported plugins:
 * SEOPress
 * The SEO Framework
 
-Per-post metadata fields are reported per provider. Supported fields include SEO title, meta description, focus keyword, canonical URL and Open Graph/Twitter titles and descriptions where the provider exposes those fields.
+Per-post metadata fields are reported per provider. Supported fields include SEO title, meta description, focus keyword, canonical URL and Open Graph/Twitter titles and descriptions where the provider exposes those fields. Provider discovery distinguishes readable fields from writable fields with `read_fields` and `write_fields`; this matters for provider APIs with read-only metadata.
 
 Provider behavior:
 
-* **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Both operations require AIOSEO's general metadata capability in addition to the WordPress post-edit permission.
+* **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Reads use WordPress edit-post permission. REST writes require any one of AIOSEO's documented general, social, schema or advanced settings capabilities.
 * **SEOPress:** Reads and writes through SEOPress' own per-post REST endpoints for title/description, target keywords, social settings and robots/canonical settings. Partial multi-endpoint updates are surfaced as errors with the successful and failed portions; callers should read the post back before retrying.
-* **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. Older installations use Yoast's WPSEO_Meta public API.
+* **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. The modern Ability supports focus_keyphrase reads but does not include that field in its write schema, so it is advertised as read-only in this mode. Older installations use Yoast's WPSEO_Meta public API for both reads and writes.
 * **Rank Math:** Uses the native /rankmath/v1/updateMeta REST endpoint for writes and verifies the result through the provider's post metadata.
 * **The SEO Framework:** Uses the public Post metadata API exposed through tsf()->data()->plugin()->post(), including read-back after writes. Unsupported plugin versions are reported as unavailable instead of silently writing unknown metadata keys.
 

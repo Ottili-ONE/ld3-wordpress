@@ -10,6 +10,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class LD3_SEO_Integration {
 
+	private function aioseo_write_permissions() {
+		$capabilities = array(
+			'general'  => 'aioseo_page_general_settings',
+			'social'   => 'aioseo_page_social_settings',
+			'schema'   => 'aioseo_page_schema_settings',
+			'advanced' => 'aioseo_page_advanced_settings',
+		);
+		$permissions = array();
+		foreach ( $capabilities as $key => $capability ) {
+			$permissions[ $key ] = current_user_can( $capability );
+		}
+		return $permissions;
+	}
+
+	private function aioseo_can_write() {
+		return in_array( true, $this->aioseo_write_permissions(), true );
+	}
+
 	private function yoast_abilities_available() {
 		return function_exists( 'wp_has_ability' )
 			&& function_exists( 'wp_get_ability' )
@@ -206,16 +224,9 @@ class LD3_SEO_Integration {
 				}
 
 				if ( 'aioseo' === $slug ) {
-					$permissions = array(
-						'general'  => current_user_can( 'aioseo_page_general_settings' ),
-						'social'   => current_user_can( 'aioseo_page_social_settings' ),
-						'schema'   => current_user_can( 'aioseo_page_schema_settings' ),
-						'advanced' => current_user_can( 'aioseo_page_advanced_settings' ),
-					);
-					// This connector currently exposes only AIOSEO title and description (general metadata).
-					// A social/schema/advanced grant alone must not advertise these fields as writable.
-					$can_read_seo  = $permissions['general'];
-					$can_write_seo = $permissions['general'];
+					// AIOSEO documents these as alternative permissions for REST updates.
+					$permissions = $this->aioseo_write_permissions();
+					$can_write_seo = in_array( true, $permissions, true );
 				} elseif ( 'yoast' === $slug ) {
 					// Yoast's Abilities API and the pre-6.9 adapter both require this capability.
 					$permissions['advanced_metadata'] = current_user_can( 'wpseo_edit_advanced_metadata' );
@@ -228,14 +239,23 @@ class LD3_SEO_Integration {
 				}
 			}
 
+			$read_fields  = array_keys( $definition['fields'] );
+			$write_fields = $read_fields;
+			if ( 'yoast' === $slug && $this->yoast_abilities_available() ) {
+				// Yoast's current post Ability exposes focus_keyphrase for reads, not writes.
+				$write_fields = array_values( array_diff( $write_fields, array( 'focus_keyword' ) ) );
+			}
+
 			$result[] = array(
 				'id'                 => $slug,
 				'name'               => $definition['name'],
 				'active'             => (bool) $active,
 				'version'            => defined( $definition['version_constant'] ) ? (string) constant( $definition['version_constant'] ) : '',
-				'fields'             => array_keys( $definition['fields'] ),
+				'fields'             => $read_fields,
+				'read_fields'        => $read_fields,
+				'write_fields'       => $write_fields,
 				'read'               => (bool) ( $active && $can_edit_content && $can_read_seo ),
-				'write'              => (bool) ( $active && $can_edit_content && $can_write_seo ),
+				'write'              => (bool) ( $active && $can_edit_content && $can_write_seo && ! empty( $write_fields ) ),
 				'write_permissions'  => $permissions,
 				'write_mode'         => 'rank_math' === $slug ? 'rankmath_rest_api' : ( 'aioseo' === $slug ? 'aioseo_rest_api' : ( 'seopress' === $slug ? 'seopress_rest_api' : ( 'yoast' === $slug && $this->yoast_abilities_available() ? 'yoast_abilities_api' : ( 'yoast' === $slug ? 'yoast_meta_api' : ( 'the_seo_framework' === $slug ? 'tsf_post_api' : 'unsupported' ) ) ) ) ),
 			);
@@ -294,9 +314,6 @@ class LD3_SEO_Integration {
 		$provider = $this->resolve_provider( $provider_slug );
 		if ( is_wp_error( $provider ) ) {
 			return $provider;
-		}
-		if ( 'aioseo' === $provider['id'] && ! current_user_can( 'aioseo_page_general_settings' ) ) {
-			return new WP_Error( 'ld3_aioseo_forbidden', __( 'The connected WordPress user lacks the AIOSEO general metadata capability.', 'ld3-connector' ), array( 'status' => 403 ) );
 		}
 		if ( 'yoast' === $provider['id'] && ! current_user_can( 'wpseo_edit_advanced_metadata' ) ) {
 			return new WP_Error( 'ld3_yoast_forbidden', __( 'The connected WordPress user lacks the Yoast advanced metadata capability.', 'ld3-connector' ), array( 'status' => 403 ) );
@@ -418,14 +435,18 @@ class LD3_SEO_Integration {
 		if ( is_wp_error( $provider ) ) {
 			return $provider;
 		}
-		if ( 'aioseo' === $provider['id'] && ! current_user_can( 'aioseo_page_general_settings' ) ) {
-			return new WP_Error( 'ld3_aioseo_forbidden', __( 'The connected WordPress user lacks the AIOSEO general metadata capability.', 'ld3-connector' ), array( 'status' => 403 ) );
+		if ( 'aioseo' === $provider['id'] && ! $this->aioseo_can_write() ) {
+			return new WP_Error( 'ld3_aioseo_forbidden', __( 'The connected WordPress user lacks an AIOSEO REST metadata write capability.', 'ld3-connector' ), array( 'status' => 403 ) );
 		}
 		if ( 'yoast' === $provider['id'] && ! current_user_can( 'wpseo_edit_advanced_metadata' ) ) {
 			return new WP_Error( 'ld3_yoast_forbidden', __( 'The connected WordPress user lacks the Yoast advanced metadata capability.', 'ld3-connector' ), array( 'status' => 403 ) );
 		}
 
 		$allowed = $provider['definition']['fields'];
+		if ( 'yoast' === $provider['id'] && $this->yoast_abilities_available() ) {
+			// The modern Yoast Ability schema exposes focus_keyphrase as read-only.
+			unset( $allowed['focus_keyword'] );
+		}
 		$limits = array(
 			'title'               => 200,
 			'description'         => 320,
@@ -474,7 +495,6 @@ class LD3_SEO_Integration {
 			$yoast_fields = array(
 				'title'               => 'seo_title',
 				'description'         => 'meta_description',
-				'focus_keyword'       => 'focus_keyphrase',
 				'canonical_url'       => 'canonical',
 				'og_title'             => 'open_graph_title',
 				'og_description'       => 'open_graph_description',
