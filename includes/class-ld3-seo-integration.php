@@ -339,6 +339,7 @@ class LD3_SEO_Integration {
 				$can_write_seo = $can_write_seo && ! empty( $write_fields );
 			}
 
+			$read_outputs = 'aioseo' === $slug ? array( 'rendered_output' ) : array();
 			$result[] = array(
 				'id'                 => $slug,
 				'name'               => $definition['name'],
@@ -347,6 +348,7 @@ class LD3_SEO_Integration {
 				'fields'             => $read_fields,
 				'read_fields'        => $read_fields,
 				'write_fields'       => $write_fields,
+				'read_outputs'       => $read_outputs,
 				'read'               => (bool) ( $active && $can_edit_content && $can_read_seo ),
 				'write'              => (bool) ( $active && $can_edit_content && $can_write_seo && ! empty( $write_fields ) ),
 				'write_permissions'  => $permissions,
@@ -412,6 +414,7 @@ class LD3_SEO_Integration {
 			return new WP_Error( 'ld3_yoast_forbidden', __( 'The connected WordPress user lacks the Yoast advanced metadata capability.', 'ld3-connector' ), array( 'status' => 403 ) );
 		}
 
+		$rendered_output = null;
 		if ( 'yoast' === $provider['id'] && $this->yoast_abilities_available() ) {
 			if ( empty( $this->yoast_ability_read_fields() ) ) {
 				return new WP_Error( 'ld3_yoast_ability_schema_unavailable', __( 'Yoast SEO does not expose a readable post SEO schema on this site.', 'ld3-connector' ), array( 'status' => 424 ) );
@@ -440,6 +443,10 @@ class LD3_SEO_Integration {
 				'title'       => isset( $data['title'] ) ? (string) $data['title'] : '',
 				'description' => isset( $data['description'] ) ? (string) $data['description'] : '',
 			);
+			if ( isset( $response['aioseo_head_json'] ) && ( is_array( $response['aioseo_head_json'] ) || is_object( $response['aioseo_head_json'] ) ) ) {
+				// Pass the provider's rendered head structure through without assuming its shape.
+				$rendered_output = $response['aioseo_head_json'];
+			}
 		} elseif ( 'seopress' === $provider['id'] ) {
 			$metadata = array();
 			$groups = array(
@@ -510,12 +517,16 @@ class LD3_SEO_Integration {
 			}
 		}
 
-		return array(
+		$result = array(
 			'post_id'  => (int) $post->ID,
 			'provider' => $provider['id'],
 			'metadata' => $metadata,
 			'fields'   => array_keys( $metadata ),
 		);
+		if ( null !== $rendered_output ) {
+			$result['rendered_output'] = $rendered_output;
+		}
+		return $result;
 	}
 
 	public function update_post( $post_id, $metadata, $provider_slug = '' ) {
@@ -749,13 +760,17 @@ class LD3_SEO_Integration {
 				);
 			}
 		}
-		return array(
+		$result = array(
 			'post_id'            => (int) $post->ID,
 			'provider'           => $provider['id'],
 			'updated_fields'     => array_keys( $clean ),
 			'unsupported_fields' => $unknown,
 			'metadata'           => $readback['metadata'],
 		);
+		if ( isset( $readback['rendered_output'] ) ) {
+			$result['rendered_output'] = $readback['rendered_output'];
+		}
+		return $result;
 	}
 
 	/**
@@ -806,7 +821,7 @@ class LD3_SEO_Integration {
 		$request = new WP_REST_Request( $method, '/wp/v2/' . $base . '/' . (int) $post->ID );
 		$request->set_param( 'context', 'edit' );
 		if ( 'GET' === $method ) {
-			$request->set_param( '_fields', 'id,aioseo_meta_data' );
+			$request->set_param( '_fields', 'id,aioseo_meta_data,aioseo_head_json' );
 		} else {
 			$request->set_body_params( array( 'aioseo_meta_data' => $metadata ) );
 		}

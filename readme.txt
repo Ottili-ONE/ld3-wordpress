@@ -55,7 +55,7 @@ On WordPress 6.9+ sites where the current Yoast SEO post Abilities are registere
 
 Provider behavior:
 
-* **AIOSEO:** Reads and updates the documented aioseo_meta_data field on the native WordPress REST post endpoint. Reads use WordPress edit-post permission. REST writes require any one of AIOSEO's documented general, social, schema or advanced settings capabilities.
+* **AIOSEO:** Reads and updates the documented `aioseo_meta_data` field on the native WordPress REST post endpoint. Reads also return the provider's `aioseo_head_json` unchanged as the read-only `rendered_output`, including the rendered social and schema data without guessing its internal shape. Reads use WordPress edit-post permission. REST writes require any one of AIOSEO's documented general, social, schema or advanced settings capabilities.
 * **SEOPress:** Reads and writes through SEOPress' own per-post REST endpoints for title/description, target keywords, social settings and robots/canonical settings. Partial multi-endpoint updates are surfaced as errors with the successful and failed portions; callers should read the post back before retrying.
 * **Yoast SEO:** Uses yoast-seo/get-post-seo-data and yoast-seo/update-post-seo-data through WordPress Abilities when registered. The connector enforces Yoast's advanced metadata capability before provider access; the Ability also applies its own per-post edit checks. The modern Ability supports focus_keyphrase reads but does not include that field in its write schema, so it is advertised as read-only in this mode. Older installations use Yoast's WPSEO_Meta public API for both reads and writes.
 * **Rank Math:** Uses the native /rankmath/v1/updateMeta REST endpoint for writes and verifies the result through the provider's post metadata.

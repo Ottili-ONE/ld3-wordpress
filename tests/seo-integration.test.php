@@ -218,13 +218,13 @@ function rest_do_request( $request ) {
 	if ( false !== strpos( $route, '/wp/v2/' ) ) {
 		if ( 'GET' === $method ) {
 			return new WP_REST_Response(
-				array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'] ?? array() ),
+				array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'] ?? array(), 'aioseo_head_json' => $GLOBALS['ld3_aioseo_head_json'] ?? array() ),
 				200
 			);
 		}
 		$body = $request->get_body_params();
 		$GLOBALS['ld3_aioseo_meta'] = array_merge( $GLOBALS['ld3_aioseo_meta'] ?? array(), $body['aioseo_meta_data'] ?? array() );
-		return new WP_REST_Response( array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'] ), 200 );
+		return new WP_REST_Response( array( 'id' => 7, 'aioseo_meta_data' => $GLOBALS['ld3_aioseo_meta'], 'aioseo_head_json' => $GLOBALS['ld3_aioseo_head_json'] ?? array() ), 200 );
 	}
 	$data = array();
 	if ( false !== strpos( $route, 'title-description-metas' ) ) {
@@ -533,6 +533,13 @@ seo_expect( 'Rank Math permission refusal includes the REST response status', 40
 unset( $GLOBALS['ld3_rank_math_denied'] );
 
 $GLOBALS['ld3_seo_test_options']['active_plugins'] = array( 'all-in-one-seo-pack/all_in_one_seo_pack.php' );
+$GLOBALS['ld3_aioseo_meta'] = array( 'title' => 'AIOSEO title', 'description' => 'AIOSEO description' );
+$GLOBALS['ld3_aioseo_head_json'] = array(
+	'title' => 'AIOSEO rendered title',
+	'description' => 'AIOSEO rendered description',
+	'open_graph' => array( 'title' => 'AIOSEO social title' ),
+	'schema' => array( array( '@type' => 'Article' ) ),
+);
 $GLOBALS['ld3_seo_caps'] = array(
 	'aioseo_page_general_settings' => false,
 	'aioseo_page_social_settings'  => false,
@@ -540,10 +547,15 @@ $GLOBALS['ld3_seo_caps'] = array(
 	'aioseo_page_advanced_settings'=> false,
 );
 $aioseo_provider = $integration->get_providers()[2];
+seo_expect( 'AIOSEO reports its opaque rendered head JSON as a read-only output', array( 'rendered_output' ), $aioseo_provider['read_outputs'] );
+seo_expect( 'AIOSEO does not advertise rendered head JSON as a writable metadata field', false, in_array( 'rendered_output', $aioseo_provider['write_fields'], true ) );
 seo_expect( 'AIOSEO plugin detection does not grant writes without any provider capability', false, $aioseo_provider['write'] );
 seo_expect( 'AIOSEO post metadata can be read with WordPress post access without a plugin-specific setting capability', true, $aioseo_provider['read'] );
 $aioseo_read_allowed = $integration->read_post( 7, 'aioseo' );
 seo_expect( 'AIOSEO metadata reads use the native REST response', true, is_array( $aioseo_read_allowed ) );
+seo_expect( 'AIOSEO rendered head JSON is returned unchanged', $GLOBALS['ld3_aioseo_head_json'], $aioseo_read_allowed['rendered_output'] );
+$aioseo_get_request = end( $GLOBALS['ld3_seo_rest_requests'] );
+seo_expect( 'AIOSEO read requests include the official rendered head JSON field', 'id,aioseo_meta_data,aioseo_head_json', $aioseo_get_request->get_param( '_fields' ) );
 $aioseo_write_denied = $integration->update_post( 7, array( 'title' => 'Denied write' ), 'aioseo' );
 seo_expect( 'AIOSEO metadata writes are refused when all four provider capabilities are absent', true, is_wp_error( $aioseo_write_denied ) );
 seo_expect( 'AIOSEO denied writes return a stable permission error', 'ld3_aioseo_forbidden', $aioseo_write_denied->get_error_code() );
@@ -585,6 +597,7 @@ foreach ( array( 'general', 'social', 'schema', 'advanced' ) as $permission ) {
 		true,
 		is_array( $permission_update ) && 'AIOSEO ' . $permission . ' permission' === $permission_update['metadata']['title']
 	);
+seo_expect( 'AIOSEO update returns the refreshed rendered head JSON', $GLOBALS['ld3_aioseo_head_json'], $permission_update['rendered_output'] );
 }
 $GLOBALS['ld3_seo_caps'] = array( 'aioseo_page_general_settings' => true );
 
