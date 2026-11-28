@@ -124,5 +124,3 @@ if ( count( $failures ) > 0 ) {
 	exit( 1 );
 }
 echo "\n{$test_count} tests passed.\n";
-
-[executed on device: ottiliserver02 (ecb91313-4fd2-4027-9a92-0fdc54ec5cb9)]
