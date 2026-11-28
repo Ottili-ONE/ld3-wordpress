@@ -33,5 +33,8 @@ jobs:
           find . -type f -name '*.php' -not -path './vendor/*' -print0 |
             xargs -0 -r -n1 php -l
 
+      - name: Run API client behavioral tests
+        run: php tests/api-client.test.php
+
       - name: Check patch whitespace
         run: git diff --check
