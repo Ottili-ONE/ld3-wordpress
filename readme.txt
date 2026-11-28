@@ -169,7 +169,7 @@ The standalone test suite is exercised on PHP 7.4 and PHP 8.2 (the plugin runtim
 * php tests/wordpress-api.test.php
 * php tests/uninstall.test.php
 
-GitHub Actions lints every PHP file and runs all six behavioral suites.
+GitHub Actions lints every PHP file and runs all six behavioral suites on the self-hosted PHP 8.4 runner. Release validation additionally runs the same full suite on PHP 7.4 and PHP 8.2.
 
 == Frequently Asked Questions ==
 

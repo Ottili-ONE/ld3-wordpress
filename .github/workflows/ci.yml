@@ -14,33 +14,27 @@ concurrency:
 
 jobs:
   php-lint:
-    name: PHP ${{ matrix.php-version }} syntax and connector tests
-    runs-on: ubuntu-24.04
+    name: PHP 8.4 syntax and connector tests
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version: ['7.4', '8.2']
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up PHP ${{ matrix.php-version }}
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ matrix.php-version }}
-          coverage: none
+      - name: Verify the runner PHP runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
+          if [[ "$ACTUAL_PHP" != "8.4" ]]; then
+            echo "This self-hosted runner must provide PHP 8.4; found $ACTUAL_PHP." >&2
+            exit 1
+          fi
+          php -v
 
       - name: Lint PHP and run connector behavior suites
         shell: bash
         run: |
           set -euo pipefail
-
-          ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
-          if [[ "$ACTUAL_PHP" != "${{ matrix.php-version }}" ]]; then
-            echo "Expected PHP ${{ matrix.php-version }}, found $ACTUAL_PHP." >&2
-            exit 1
-          fi
-          php -v
 
           while IFS= read -r -d '' file; do
             php -l "$file"
