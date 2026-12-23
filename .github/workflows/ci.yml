@@ -60,5 +60,6 @@ jobs:
           php tests/siteorigin-publishing.test.php
           php tests/seo-integration.test.php
           php tests/wordpress-api.test.php
+          php tests/answer-engines.test.php
           php tests/uninstall.test.php
           git diff --check

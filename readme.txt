@@ -3,7 +3,7 @@ Contributors: Ottili-ONE
 Tags: ld3, ottili, wordpress, publishing, seo, rest-api
 Requires at least: 6.0
 Tested up to: 6.8
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
@@ -223,6 +223,10 @@ LD3 can query /publications/lookup?package_id=... . If one post is found, the co
 Yes. Use **Revoke token only** to keep connection metadata while disabling the credential, or **Disconnect site and revoke token** to revoke the token and clear the site association.
 
 == Changelog ==
+
+= 0.3.0 =
+* Added answers for AI search: LD3 sends the short answer, questions, sources and subjects of an article (`PUT /ld3/v1/posts/{id}/answers`), and the page carries them as JSON-LD next to the active SEO plugin.
+* Added `/llms.txt` with the newest articles, only when the site has none and allows search engines.
 
 = 0.2.0 =
 * Added authenticated SiteOrigin Page Builder publishing routes for atomic post creation and surgical editor-widget updates.
