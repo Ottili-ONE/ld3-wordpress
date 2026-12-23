@@ -102,6 +102,7 @@ test('the self-check sees the Authorization header arrive', async () => {
   assert.equal(checks.find((row) => row.id === 'header').state, 'ok');
   assert.equal(checks.find((row) => row.id === 'address').state, 'error', 'this test website only runs on this machine');
   assert.equal(facts.plugin_version, '1.0.0');
+  if (/^\d/.test(process.env.WP ?? '')) assert.ok(facts.wordpress_version.startsWith(process.env.WP), `WordPress ${facts.wordpress_version} is not the version under test`);
 });
 
 test('uninstalling removes every setting and credential, but no post', async () => {

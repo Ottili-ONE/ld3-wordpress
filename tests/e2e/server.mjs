@@ -34,6 +34,6 @@ const mounts = [
   ...(local ? slugs.filter((slug) => existsSync(join(local, slug, slug))).map((slug) => [join(local, slug, slug), `/wordpress/wp-content/plugins/${slug}`]) : []),
 ];
 const args = [cli, 'server', '--port', port, '--workers', process.env.WORKERS ?? '3', '--wp', process.env.WP ?? 'latest', '--php', process.env.PHP ?? '8.3', '--blueprint', file,
-  '--define-bool', 'LD3_E2E', 'true', '--define-bool', 'WP_DEBUG', 'true', '--define-bool', 'WP_DEBUG_LOG', 'true', '--define-bool', 'WP_DEBUG_DISPLAY', 'false',
+  '--define-bool', 'LD3_E2E', 'true', '--define-bool', 'AUTOMATIC_UPDATER_DISABLED', 'true', '--define-bool', 'WP_DEBUG', 'true', '--define-bool', 'WP_DEBUG_LOG', 'true', '--define-bool', 'WP_DEBUG_DISPLAY', 'false',
   ...mounts.flatMap(([from, to]) => ['--mount-dir', from, to])];
 spawn(process.execPath, args, { stdio: 'inherit' }).on('exit', (code) => process.exit(code ?? 1));
