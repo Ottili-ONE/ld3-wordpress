@@ -48,7 +48,8 @@ test('one click: state, pending key, link, and only then a connection', async (t
   assert.match(key, /^ld3:[A-Za-z0-9]{48}$/);
 
   assert.equal((await call('GET', '/wp/v2/users/me?context=edit', { key })).status, 200, 'LD3 can check the key');
-  assert.equal((await call('POST', '/wp/v2/posts', { key, body: { title: 'Zu früh' } })).status, 401, 'a pending key signs nobody in for writing');
+  // 401 from WordPress, or 403 from the plugin when another plugin asks for the current user early.
+  assert.ok([401, 403].includes((await call('POST', '/wp/v2/posts', { key, body: { title: 'Zu früh' } })).status), 'a pending key cannot write');
   assert.equal((await call('GET', '/wp/v2/posts?status=draft', { key: old.key })).status, 200, 'the old connection still works');
 
   assert.equal((await call('POST', '/ld3/v1/link', { key, body: { link_token: 'unsinn' } })).status, 400);
