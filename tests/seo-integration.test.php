@@ -577,6 +577,11 @@ $aioseo_provider = $integration->get_providers()[2];
 seo_expect( 'AIOSEO advanced permission independently enables REST updates', true, $aioseo_provider['write'] );
 $GLOBALS['ld3_seo_caps']['aioseo_page_advanced_settings'] = false;
 $GLOBALS['ld3_seo_caps']['aioseo_page_general_settings'] = true;
+$GLOBALS['ld3_aioseo_meta']['keyphrases'] = json_encode( array( 'focus' => array( 'keyphrase' => 'old word', 'score' => 70 ), 'additional' => array( array( 'keyphrase' => 'kept word', 'score' => 40 ) ) ) );
+$aioseo_keyword = $integration->update_post( 7, array( 'title' => 'With keyword', 'focus_keyword' => 'new word' ), 'aioseo' );
+seo_expect( 'AIOSEO takes the focus keyword and reads it back', 'new word', is_array( $aioseo_keyword ) ? $aioseo_keyword['metadata']['focus_keyword'] : $aioseo_keyword->get_error_code() );
+seo_expect( 'AIOSEO keeps the additional keyphrases of the site', 'kept word', $GLOBALS['ld3_aioseo_meta']['keyphrases']['additional'][0]['keyphrase'] );
+seo_expect( 'AIOSEO drops the score of the old keyword', 0, $GLOBALS['ld3_aioseo_meta']['keyphrases']['focus']['score'] );
 seo_expect( 'AIOSEO write mode uses its native REST metadata field', 'aioseo_rest_api', $aioseo_provider['write_mode'] );
 
 foreach ( array( 'general', 'social', 'schema', 'advanced' ) as $permission ) {

@@ -248,8 +248,9 @@ class LD3_SEO_Integration {
 				'version_constant' => 'AIOSEO_VERSION',
 				'class'            => 'AIOSEO\Plugin\Common\Main',
 				'fields'           => array(
-					'title'       => 'title',
-					'description' => 'description',
+					'title'         => 'title',
+					'description'   => 'description',
+					'focus_keyword' => 'keyphrases',
 				),
 			),
 			'seopress' => array(
@@ -440,8 +441,9 @@ class LD3_SEO_Integration {
 				? $response['aioseo_meta_data']
 				: array();
 			$metadata = array(
-				'title'       => isset( $data['title'] ) ? (string) $data['title'] : '',
-				'description' => isset( $data['description'] ) ? (string) $data['description'] : '',
+				'title'         => isset( $data['title'] ) ? (string) $data['title'] : '',
+				'description'   => isset( $data['description'] ) ? (string) $data['description'] : '',
+				'focus_keyword' => $this->aioseo_focus_keyword( $data ),
 			);
 			if ( isset( $response['aioseo_head_json'] ) && ( is_array( $response['aioseo_head_json'] ) || is_object( $response['aioseo_head_json'] ) ) ) {
 				// Pass the provider's rendered head structure through without assuming its shape.
@@ -664,7 +666,16 @@ class LD3_SEO_Integration {
 				return new WP_Error( 'ld3_rank_math_rejected', __( 'Rank Math refused the metadata update.', 'ld3-connector' ), array( 'status' => method_exists( $response, 'get_status' ) ? $response->get_status() : 502 ) );
 			}
 		} elseif ( 'aioseo' === $provider['id'] ) {
-			$result = $this->aioseo_request( $post, 'POST', $clean );
+			$aioseo_fields = $clean;
+			if ( array_key_exists( 'focus_keyword', $clean ) ) {
+				$current = $this->aioseo_request( $post, 'GET' );
+				if ( is_wp_error( $current ) ) {
+					return $current;
+				}
+				$stored = isset( $current['aioseo_meta_data'] ) && is_array( $current['aioseo_meta_data'] ) ? $current['aioseo_meta_data'] : array();
+				$aioseo_fields = $this->aioseo_with_focus_keyword( $clean, $stored );
+			}
+			$result = $this->aioseo_request( $post, 'POST', $aioseo_fields );
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}
@@ -807,6 +818,45 @@ class LD3_SEO_Integration {
 			return new WP_Error( $code, $message, array( 'status' => $response->get_status() ) );
 		}
 		return method_exists( $response, 'get_data' ) ? (array) $response->get_data() : array();
+	}
+
+	/** The keyphrases of an AIOSEO post as an array; AIOSEO returns them decoded or as a JSON string, depending on its version. */
+	private function aioseo_keyphrases( $data ) {
+		$keyphrases = isset( $data['keyphrases'] ) ? $data['keyphrases'] : array();
+		if ( is_string( $keyphrases ) ) {
+			$keyphrases = json_decode( $keyphrases, true );
+		} elseif ( is_object( $keyphrases ) ) {
+			$keyphrases = json_decode( wp_json_encode( $keyphrases ), true );
+		}
+		return is_array( $keyphrases ) ? $keyphrases : array();
+	}
+
+	/** AIOSEO 5 keeps the focus keyword in its own field, AIOSEO 4 inside `keyphrases`. */
+	private function aioseo_focus_keyword( $data ) {
+		if ( isset( $data['focus_keyword'] ) && is_string( $data['focus_keyword'] ) && '' !== $data['focus_keyword'] ) {
+			return $data['focus_keyword'];
+		}
+		$keyphrases = $this->aioseo_keyphrases( $data );
+		return isset( $keyphrases['focus']['keyphrase'] ) && is_scalar( $keyphrases['focus']['keyphrase'] ) ? (string) $keyphrases['focus']['keyphrase'] : '';
+	}
+
+	/** The write for a focus keyword: the additional keyphrases the site set stay as they are. */
+	private function aioseo_with_focus_keyword( $fields, $stored ) {
+		$keyword    = (string) $fields['focus_keyword'];
+		$keyphrases = $this->aioseo_keyphrases( $stored );
+		$focus      = isset( $keyphrases['focus'] ) && is_array( $keyphrases['focus'] ) ? $keyphrases['focus'] : array();
+		if ( ! isset( $focus['keyphrase'] ) || $focus['keyphrase'] !== $keyword ) {
+			// The stored score and analysis belong to the old keyword.
+			$focus = array( 'keyphrase' => $keyword, 'score' => 0, 'analysis' => array() );
+		}
+		$fields['keyphrases'] = array(
+			'focus'      => $focus,
+			'additional' => isset( $keyphrases['additional'] ) && is_array( $keyphrases['additional'] ) ? $keyphrases['additional'] : array(),
+		);
+		if ( ! defined( 'AIOSEO_VERSION' ) || version_compare( AIOSEO_VERSION, '5.0.0', '<' ) ) {
+			unset( $fields['focus_keyword'] );
+		}
+		return $fields;
 	}
 
 	private function aioseo_request( $post, $method, $metadata = array() ) {
