@@ -3,7 +3,7 @@
  * Plugin Name:       LD3 Connector
  * Plugin URI:        https://github.com/Ottili-ONE/ld3-wordpress
  * Description:       Connects this website to LD3 by Ottili ONE: publishing, SEO data and events from LD3, and the most important LD3 controls right here in WordPress.
- * Version:           1.0.0
+ * Version:           1.0.0-beta.1
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Ottili ONE
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LD3_CONNECTOR_VERSION', '1.0.0' );
+define( 'LD3_CONNECTOR_VERSION', '1.0.0-beta.1' );
 define( 'LD3_CONNECTOR_FILE', __FILE__ );
 define( 'LD3_CONNECTOR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LD3_CONNECTOR_URL', plugin_dir_url( __FILE__ ) );

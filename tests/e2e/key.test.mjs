@@ -66,7 +66,7 @@ test('what LD3 reads about the website', async () => {
   assert.ok(types.some((type) => type.slug === 'post' && type.rest_base === 'posts' && type.can.publish));
   assert.ok(taxonomies.some((row) => row.slug === 'category' && row.can.assign_terms));
   assert.equal(authors[0].is_current, true);
-  assert.equal(about.connector.version, '1.0.0');
+  assert.equal(about.connector.version, '1.0.0-beta.1');
   assert.deepEqual(about.bridges.map((bridge) => bridge.id), ['seo', 'events-calendar', 'siteorigin', 'demo']);
 
   const pack = `pkg_${Date.now()}`;
@@ -101,7 +101,7 @@ test('the self-check sees the Authorization header arrive', async () => {
   const { checks, facts } = (await admin.call('GET', '/ld3/v1/admin/diagnostics')).json;
   assert.equal(checks.find((row) => row.id === 'header').state, 'ok');
   assert.equal(checks.find((row) => row.id === 'address').state, 'error', 'this test website only runs on this machine');
-  assert.equal(facts.plugin_version, '1.0.0');
+  assert.equal(facts.plugin_version, '1.0.0-beta.1');
   if (/^\d/.test(process.env.WP ?? '')) assert.ok(facts.wordpress_version.startsWith(process.env.WP), `WordPress ${facts.wordpress_version} is not the version under test`);
 });
 
