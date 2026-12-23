@@ -1,0 +1,6 @@
+# What the release ZIP leaves out (`git archive`, see .github/workflows/release.yml).
+/.github         export-ignore
+/.gitattributes  export-ignore
+/.gitignore      export-ignore
+/tests           export-ignore
+/tools           export-ignore

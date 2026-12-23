@@ -1,0 +1,481 @@
+/**
+ * The LD3 page in wp-admin. Plain JavaScript on the React and components WordPress ships, so there is no build step:
+ * this file is what runs. Texts come from src/Admin/Texts.php.
+ */
+( function ( wp, boot ) {
+	'use strict';
+
+	var el = wp.element.createElement;
+	var useState = wp.element.useState;
+	var useEffect = wp.element.useEffect;
+	var useCallback = wp.element.useCallback;
+	var C = wp.components;
+
+	function t( key ) {
+		return Object.prototype.hasOwnProperty.call( boot.t, key ) ? boot.t[ key ] : key;
+	}
+	function known( key, fallback ) {
+		return Object.prototype.hasOwnProperty.call( boot.t, key ) ? boot.t[ key ] : fallback;
+	}
+	function api( method, path, data ) {
+		return wp.apiFetch( { path: '/ld3/v1/admin' + path, method: method, data: data } );
+	}
+	function messageOf( error ) {
+		return ( error && error.message ) || t( 'error' );
+	}
+	function when( iso ) {
+		var date = new Date( iso );
+		return isNaN( date ) ? '' : date.toLocaleString( boot.locale, { dateStyle: 'medium', timeStyle: 'short' } );
+	}
+	// The current look of form fields; older WordPress versions ignore these.
+	var FIELD = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
+
+	function Card( props ) {
+		return el( 'section', { className: 'ld3-card' + ( props.className ? ' ' + props.className : '' ) },
+			props.title ? el( 'header', { className: 'ld3-card__head' }, el( 'h2', null, props.title ), props.aside || null ) : null,
+			props.children
+		);
+	}
+	function Badge( props ) {
+		return el( 'span', { className: 'ld3-badge is-' + props.tone }, props.children );
+	}
+	function Out( props ) {
+		return el( 'a', { className: props.className, href: props.href, target: '_blank', rel: 'noopener' }, props.children );
+	}
+	function Message( props ) {
+		return props.text ? el( C.Notice, { status: props.status || 'error', isDismissible: Boolean( props.onClose ), onRemove: props.onClose, className: 'ld3-notice' }, props.text, props.children ) : null;
+	}
+
+	/** Runs one request at a time and keeps what came of it. */
+	function useAction() {
+		var state = useState( { busy: false, error: '', done: '' } );
+		var set = state[ 1 ];
+		var run = useCallback( function ( work, done ) {
+			set( { busy: true, error: '', done: '' } );
+			return work().then( function ( answer ) {
+				set( { busy: false, error: '', done: done || '' } );
+				return answer;
+			}, function ( error ) {
+				set( { busy: false, error: messageOf( error ), done: '' } );
+				return null;
+			} );
+		}, [] );
+		return { busy: state[ 0 ].busy, error: state[ 0 ].error, done: state[ 0 ].done, run: run };
+	}
+
+	function Confirm( props ) {
+		return el( C.Modal, { title: props.title, onRequestClose: props.onCancel, className: 'ld3-confirm' },
+			el( 'p', null, props.text ),
+			el( 'div', { className: 'ld3-actions is-end' },
+				el( C.Button, { variant: 'tertiary', onClick: props.onCancel, disabled: props.busy }, t( 'cancel' ) ),
+				el( C.Button, { variant: 'primary', isDestructive: true, onClick: props.onConfirm, isBusy: props.busy, disabled: props.busy }, props.button )
+			)
+		);
+	}
+
+	function ConnectButton( props ) {
+		var action = useAction();
+		var origin = useState( props.state.origin );
+		function start( event ) {
+			event.preventDefault();
+			action.run( function () {
+				return api( 'POST', '/connect', { origin: origin[ 0 ] } ).then( function ( answer ) {
+					window.location.assign( answer.url );
+					// Stay busy until the browser has left.
+					return new Promise( function () {} );
+				} );
+			} );
+		}
+		return el( 'form', { onSubmit: start, className: 'ld3-form' },
+			el( C.TextControl, Object.assign( {}, FIELD, {
+				label: t( 'connect.address' ), help: t( 'connect.address.help' ), type: 'text', inputMode: 'url', placeholder: 'https://', autoComplete: 'url', spellCheck: false, required: true,
+				value: origin[ 0 ], onChange: origin[ 1 ], disabled: props.state.origin_fixed || action.busy
+			} ) ),
+			el( Message, { text: action.error } ),
+			el( 'div', { className: 'ld3-actions' },
+				el( C.Button, { variant: 'primary', type: 'submit', isBusy: action.busy, disabled: action.busy || ! origin[ 0 ].trim() || Boolean( props.state.address ), __next40pxDefaultSize: true }, props.label || t( 'connect.button' ) )
+			),
+			el( 'p', { className: 'ld3-muted' }, t( 'connect.next' ) )
+		);
+	}
+
+	function CopyRow( props ) {
+		var copied = useState( false );
+		function copy() {
+			var input = document.getElementById( props.id );
+			input.select();
+			var done = function () { copied[ 1 ]( true ); window.setTimeout( function () { copied[ 1 ]( false ); }, 2000 ); };
+			if ( window.navigator.clipboard ) {
+				window.navigator.clipboard.writeText( props.value ).then( done, function () {} );
+			} else if ( document.execCommand( 'copy' ) ) {
+				done();
+			}
+		}
+		return el( 'div', { className: 'ld3-copy' },
+			el( 'label', { htmlFor: props.id }, props.label ),
+			el( 'input', { id: props.id, type: 'text', readOnly: true, value: props.value, className: 'code', onFocus: function ( event ) { event.target.select(); } } ),
+			el( C.Button, { variant: 'secondary', onClick: copy, 'aria-live': 'polite', __next40pxDefaultSize: true }, copied[ 0 ] ? t( 'copied' ) : t( 'copy' ) )
+		);
+	}
+
+	function KeySetup( props ) {
+		var action = useAction();
+		var asking = useState( false );
+		var issued = props.issued;
+		function create() {
+			action.run( function () { return api( 'POST', '/key' ); } ).then( function ( answer ) {
+				asking[ 1 ]( false );
+				if ( answer ) { props.onIssued( answer ); }
+			} );
+		}
+		if ( issued ) {
+			return el( 'div', null,
+				el( 'p', null, t( 'key.steps' ) ),
+				el( CopyRow, { id: 'ld3-key-site', label: t( 'key.site' ), value: issued.site_url } ),
+				el( CopyRow, { id: 'ld3-key-user', label: t( 'key.user' ), value: issued.user } ),
+				el( CopyRow, { id: 'ld3-key-key', label: t( 'key.key' ), value: issued.key } ),
+				el( 'p', { className: 'ld3-muted' }, t( 'key.once' ) )
+			);
+		}
+		return el( 'div', null,
+			el( 'p', null, t( 'key.intro' ) ),
+			el( Message, { text: action.error } ),
+			el( C.Button, { variant: 'secondary', isBusy: action.busy, disabled: action.busy, onClick: function () { if ( props.state.key ) { asking[ 1 ]( true ); } else { create(); } }, __next40pxDefaultSize: true }, t( 'key.create' ) ),
+			asking[ 0 ] ? el( Confirm, { title: t( 'key.replace.title' ), text: t( 'key.replace.text' ), button: t( 'key.create' ), busy: action.busy, onCancel: function () { asking[ 1 ]( false ); }, onConfirm: create } ) : null
+		);
+	}
+
+	function Disconnect( props ) {
+		var action = useAction();
+		var asking = useState( false );
+		function go() {
+			action.run( function () { return api( 'POST', '/disconnect' ); } ).then( function ( answer ) {
+				asking[ 1 ]( false );
+				if ( answer ) { props.onDone( answer.state, answer.was_linked && ! answer.told_ld3 ? 'disconnect.untold' : 'disconnect.done' ); }
+			} );
+		}
+		return el( 'div', null,
+			el( Message, { text: action.error } ),
+			el( C.Button, { variant: 'secondary', isDestructive: true, onClick: function () { asking[ 1 ]( true ); }, __next40pxDefaultSize: true }, t( 'disconnect' ) ),
+			asking[ 0 ] ? el( Confirm, { title: t( 'disconnect.title' ), text: t( 'disconnect.text' ), button: t( 'disconnect' ), busy: action.busy, onCancel: function () { asking[ 1 ]( false ); }, onConfirm: go } ) : null
+		);
+	}
+
+	/* ---- the tabs ---- */
+
+	function NewArticle( props ) {
+		var action = useAction();
+		var topic = useState( '' );
+		var sources = useState( '' );
+		var project = useState( props.projects[ 0 ].id );
+		var started = useState( '' );
+		function start( event ) {
+			event.preventDefault();
+			action.run( function () {
+				return api( 'POST', '/articles', { project_id: project[ 0 ], topic: topic[ 0 ].trim(), sources: sources[ 0 ].trim() } );
+			}, t( 'article.started' ) ).then( function ( answer ) {
+				if ( answer ) { topic[ 1 ]( '' ); sources[ 1 ]( '' ); started[ 1 ]( answer.url || '' ); props.onStarted(); }
+			} );
+		}
+		return el( Card, { title: t( 'article.title' ) },
+			el( 'form', { className: 'ld3-form', onSubmit: start },
+				el( C.TextControl, Object.assign( {}, FIELD, { label: t( 'article.topic' ), value: topic[ 0 ], onChange: topic[ 1 ], maxLength: 300, required: true } ) ),
+				el( C.TextareaControl, { __nextHasNoMarginBottom: true, label: t( 'article.sources' ), help: t( 'article.sources.help' ), placeholder: 'https://', value: sources[ 0 ], onChange: sources[ 1 ], rows: 3 } ),
+				props.projects.length > 1 ? el( C.SelectControl, Object.assign( {}, FIELD, { label: t( 'article.project' ), value: project[ 0 ], onChange: project[ 1 ], options: props.projects.map( function ( row ) { return { value: row.id, label: row.name }; } ) } ) ) : null,
+				el( Message, { text: action.error } ),
+				el( Message, { status: 'success', text: action.done }, started[ 0 ] ? el( Out, { href: started[ 0 ], className: 'ld3-notice__link' }, t( 'article.open' ) ) : null ),
+				el( 'div', { className: 'ld3-actions' }, el( C.Button, { variant: 'primary', type: 'submit', isBusy: action.busy, disabled: action.busy || topic[ 0 ].trim().length < 3, __next40pxDefaultSize: true }, t( 'article.start' ) ) )
+			)
+		);
+	}
+
+	var RUN_TONE = { waiting: 'warning', failed: 'error', completed: 'ok' };
+
+	function Runs( props ) {
+		var rows = [];
+		var unavailable = false;
+		props.projects.forEach( function ( project ) {
+			if ( ! project.runs ) { unavailable = true; return; }
+			project.runs.forEach( function ( run ) { rows.push( Object.assign( { project: project.name }, run ) ); } );
+		} );
+		rows.sort( function ( a, b ) { return String( b.updated_at ).localeCompare( String( a.updated_at ) ); } );
+		return el( Card, { title: t( 'runs.title' ), aside: el( C.Button, { variant: 'tertiary', onClick: props.onRefresh, isBusy: props.busy, disabled: props.busy }, t( 'refresh' ) ) },
+			unavailable ? el( 'p', { className: 'ld3-muted' }, t( 'runs.unavailable' ) ) : null,
+			! rows.length && ! unavailable ? el( 'p', { className: 'ld3-muted' }, t( 'runs.none' ) ) : null,
+			rows.length ? el( 'ul', { className: 'ld3-list' }, rows.map( function ( run ) {
+				var details = [ props.projects.length > 1 ? run.project : '', run.stage && ( run.status === 'running' || run.status === 'waiting' ) ? known( 'stage.' + run.stage, '' ) : '' ].filter( Boolean ).join( ' · ' );
+				return el( 'li', { key: run.id },
+					el( 'div', { className: 'ld3-list__main' }, el( Out, { href: run.url }, run.topic ), details ? el( 'span', { className: 'ld3-muted' }, details ) : null ),
+					el( Badge, { tone: RUN_TONE[ run.status ] || 'info' }, known( 'run.' + run.status, run.status ) )
+				);
+			} ) ) : null
+		);
+	}
+
+	function Posts( props ) {
+		return el( Card, { title: t( 'posts.title' ) },
+			props.posts.length ? el( 'ul', { className: 'ld3-list' }, props.posts.map( function ( post ) {
+				return el( 'li', { key: post.id },
+					el( 'div', { className: 'ld3-list__main' },
+						el( 'a', { href: post.edit_url }, post.title ),
+						el( 'span', { className: 'ld3-muted' }, when( post.modified ) )
+					),
+					post.view_url ? el( Out, { href: post.view_url, className: 'ld3-list__link' }, t( 'posts.view' ) ) : null,
+					el( Badge, { tone: post.status === 'publish' ? 'ok' : 'info' }, post.status_label )
+				);
+			} ) ) : el( 'p', { className: 'ld3-muted' }, t( 'posts.none' ) )
+		);
+	}
+
+	function SignIn( props ) {
+		return el( Card, { title: t( 'signin.title' ), className: 'is-warning' },
+			el( 'p', null, t( 'signin.text' ) ),
+			el( 'div', { className: 'ld3-actions' },
+				el( C.Button, { variant: 'primary', href: props.overview.sign_in_url, target: '_blank', rel: 'noopener', __next40pxDefaultSize: true }, t( 'signin.button' ) ),
+				el( C.Button, { variant: 'secondary', onClick: props.onRefresh, isBusy: props.busy, disabled: props.busy, __next40pxDefaultSize: true }, t( 'refresh' ) )
+			)
+		);
+	}
+
+	/** Everything that needs LD3's answer waits, fails and asks for a sign-in the same way. */
+	function NeedsLd3( props ) {
+		var live = props.live;
+		if ( live.error ) {
+			return el( Card, null, el( Message, { text: live.error } ), el( C.Button, { variant: 'secondary', onClick: live.refresh, isBusy: live.busy, disabled: live.busy, __next40pxDefaultSize: true }, t( 'retry' ) ) );
+		}
+		if ( ! live.data ) {
+			return el( Card, null, el( 'p', { className: 'ld3-loading', role: 'status' }, el( C.Spinner ), ' ', t( 'loading' ) ) );
+		}
+		if ( live.data.state === 'sign_in_required' ) {
+			return el( SignIn, { overview: live.data, onRefresh: live.refresh, busy: live.busy } );
+		}
+		return props.children( live.data );
+	}
+
+	function Overview( props ) {
+		return el( 'div', { className: 'ld3-grid' },
+			el( 'div', { className: 'ld3-column' }, el( NeedsLd3, { live: props.live }, function ( data ) {
+				if ( ! data.projects ) {
+					return el( Card, { title: t( 'article.title' ) }, el( 'p', { className: 'ld3-muted' }, t( 'runs.unavailable' ) ) );
+				}
+				if ( ! data.projects.length ) {
+					return el( Card, { title: t( 'article.title' ) }, el( 'p', null, t( 'projects.none' ) ), el( Out, { href: data.ld3_url }, t( 'open' ) ) );
+				}
+				return el( wp.element.Fragment, null,
+					el( NewArticle, { projects: data.projects, onStarted: props.live.refresh } ),
+					el( Runs, { projects: data.projects, onRefresh: props.live.refresh, busy: props.live.busy } )
+				);
+			} ) ),
+			el( 'div', { className: 'ld3-column' }, el( Posts, { posts: props.state.posts } ) )
+		);
+	}
+
+	function PublishingForm( props ) {
+		var saved = props.connection;
+		var action = useAction();
+		var mode = useState( saved.mode );
+		var status = useState( saved.default_status );
+		var category = useState( String( saved.default_category_id || 0 ) );
+		function save( event ) {
+			event.preventDefault();
+			action.run( function () {
+				return api( 'POST', '/settings', { mode: mode[ 0 ], default_status: status[ 0 ], default_category_id: Number( category[ 0 ] ) } );
+			}, t( 'saved' ) ).then( function ( answer ) { if ( answer ) { props.onSaved(); } } );
+		}
+		return el( Card, { title: t( 'publishing.title' ) },
+			el( 'form', { className: 'ld3-form', onSubmit: save },
+				el( C.RadioControl, { label: t( 'publishing.mode' ), selected: mode[ 0 ], onChange: mode[ 1 ], options: [ { value: 'draft_first', label: t( 'publishing.draft' ) }, { value: 'direct', label: t( 'publishing.direct' ) } ] } ),
+				mode[ 0 ] === 'direct' ? el( C.SelectControl, Object.assign( {}, FIELD, { label: t( 'publishing.status' ), value: status[ 0 ], onChange: status[ 1 ], options: [ { value: 'publish', label: t( 'publishing.publish' ) }, { value: 'pending', label: t( 'publishing.pending' ) }, { value: 'private', label: t( 'publishing.private' ) }, { value: 'draft', label: t( 'publishing.status.draft' ) } ] } ) ) : null,
+				el( C.SelectControl, Object.assign( {}, FIELD, { label: t( 'publishing.category' ), value: category[ 0 ], onChange: category[ 1 ], options: [ { value: '0', label: t( 'publishing.category.none' ) } ].concat( boot.categories.map( function ( row ) { return { value: String( row.id ), label: row.name }; } ) ) } ) ),
+				el( Message, { text: action.error } ),
+				el( Message, { status: 'success', text: action.done } ),
+				el( 'div', { className: 'ld3-actions' }, el( C.Button, { variant: 'primary', type: 'submit', isBusy: action.busy, disabled: action.busy, __next40pxDefaultSize: true }, t( 'save' ) ) )
+			)
+		);
+	}
+
+	function Publishing( props ) {
+		return el( NeedsLd3, { live: props.live }, function ( data ) {
+			return data.connection
+				? el( PublishingForm, { key: JSON.stringify( data.connection ), connection: data.connection, onSaved: props.live.refresh } )
+				: el( Card, { title: t( 'publishing.title' ) }, el( 'p', { className: 'ld3-muted' }, t( 'runs.unavailable' ) ) );
+		} );
+	}
+
+	function AutopilotRow( props ) {
+		var project = props.project;
+		var pilot = project.autopilot;
+		var action = useAction();
+		var facts = pilot && pilot.set_up ? [ t( 'autopilot.per_day' ).replace( '%d', pilot.per_day ), pilot.auto_publish ? t( 'autopilot.publishes' ) : '', pilot.paused ? t( 'autopilot.paused' ) : '' ].filter( Boolean ).join( ' · ' ) : '';
+		function change( enabled ) {
+			action.run( function () { return api( 'POST', '/autopilot', { project_id: project.id, enabled: enabled } ); } ).then( function ( answer ) { if ( answer ) { props.onChanged(); } } );
+		}
+		return el( 'li', null,
+			el( 'div', { className: 'ld3-list__main' },
+				el( 'strong', null, project.name ),
+				pilot && pilot.set_up && pilot.theme ? el( 'span', null, pilot.theme ) : null,
+				el( 'span', { className: 'ld3-muted' }, ! pilot ? t( 'runs.unavailable' ) : pilot.set_up ? facts : t( 'autopilot.setup' ) ),
+				pilot && pilot.set_up && ! pilot.can_change ? el( 'span', { className: 'ld3-muted' }, t( 'autopilot.readonly' ) ) : null,
+				el( Message, { text: action.error } )
+			),
+			pilot && pilot.set_up
+				? el( C.ToggleControl, { __nextHasNoMarginBottom: true, label: el( C.VisuallyHidden, null, t( 'autopilot.title' ) + ': ' + project.name ), checked: pilot.enabled, disabled: action.busy || ! pilot.can_change, onChange: change } )
+				: el( Out, { href: props.ld3Url + '/automation' }, t( 'autopilot.open' ) )
+		);
+	}
+
+	function Autopilot( props ) {
+		return el( NeedsLd3, { live: props.live }, function ( data ) {
+			return el( Card, { title: t( 'autopilot.title' ) },
+				el( 'p', null, t( 'autopilot.intro' ) ),
+				! data.projects ? el( 'p', { className: 'ld3-muted' }, t( 'runs.unavailable' ) )
+					: ! data.projects.length ? el( 'p', { className: 'ld3-muted' }, t( 'projects.none' ) )
+						: el( 'ul', { className: 'ld3-list' }, data.projects.map( function ( project ) {
+							return el( AutopilotRow, { key: project.id, project: project, ld3Url: data.ld3_url, onChanged: props.live.refresh } );
+						} ) )
+			);
+		} );
+	}
+
+	function Bridges( props ) {
+		var action = useAction();
+		function change( bridge, enabled ) {
+			action.run( function () { return api( 'POST', '/bridges/' + bridge.id, { enabled: enabled } ); } ).then( function ( answer ) {
+				if ( answer ) { props.setState( Object.assign( {}, props.state, { bridges: answer.bridges } ) ); }
+			} );
+		}
+		return el( Card, { title: t( 'bridges.title' ) },
+			el( 'p', null, t( 'bridges.intro' ) ),
+			el( Message, { text: action.error } ),
+			el( 'ul', { className: 'ld3-list' }, props.state.bridges.map( function ( bridge ) {
+				return el( 'li', { key: bridge.id },
+					el( 'div', { className: 'ld3-list__main' }, el( 'strong', null, bridge.label ), bridge.description ? el( 'span', null, bridge.description ) : null, bridge.problem ? el( 'span', { className: 'ld3-warn' }, bridge.problem ) : null, bridge.version ? el( 'span', { className: 'ld3-muted' }, bridge.version ) : null ),
+					bridge.active
+						? el( C.ToggleControl, { __nextHasNoMarginBottom: true, label: el( C.VisuallyHidden, null, bridge.label ), checked: bridge.enabled, disabled: action.busy, onChange: function ( on ) { change( bridge, on ); } } )
+						: el( Badge, { tone: 'off' }, t( 'bridges.missing' ) )
+				);
+			} ) )
+		);
+	}
+
+	var CHECK_TONE = { ok: 'ok', warning: 'warning', error: 'error' };
+
+	function Connection( props ) {
+		var data = useState( null );
+		var action = useAction();
+		var load = useCallback( function () { action.run( function () { return api( 'GET', '/diagnostics' ); } ).then( function ( answer ) { if ( answer ) { data[ 1 ]( answer ); } } ); }, [] );
+		useEffect( load, [] );
+		var facts = data[ 0 ] && data[ 0 ].facts;
+		return el( 'div', { className: 'ld3-grid' },
+			el( 'div', { className: 'ld3-column' },
+				el( Card, { title: t( 'connection.checks' ), aside: el( C.Button, { variant: 'tertiary', onClick: load, isBusy: action.busy, disabled: action.busy }, t( 'refresh' ) ) },
+					el( Message, { text: action.error } ),
+					data[ 0 ] ? el( 'ul', { className: 'ld3-list' }, data[ 0 ].checks.map( function ( check ) {
+						return el( 'li', { key: check.id }, el( 'div', { className: 'ld3-list__main' }, el( 'strong', null, check.label ), el( 'span', null, check.text ) ), el( Badge, { tone: CHECK_TONE[ check.state ] }, t( 'check.' + check.state ) ) );
+					} ) ) : action.error ? null : el( 'p', { className: 'ld3-loading', role: 'status' }, el( C.Spinner ), ' ', t( 'loading' ) ),
+					facts ? el( 'p', { className: 'ld3-muted' }, 'LD3 Connector ' + facts.plugin_version + ' · WordPress ' + facts.wordpress_version + ' · PHP ' + facts.php_version ) : null
+				),
+				el( Card, { title: t( 'connection.activity' ) },
+					data[ 0 ] && data[ 0 ].activity.length ? el( 'ul', { className: 'ld3-list' }, data[ 0 ].activity.map( function ( row, index ) {
+						return el( 'li', { key: index }, el( 'div', { className: 'ld3-list__main' }, el( 'span', null, row.label + ( row.detail ? ': ' + row.detail : '' ) ), el( 'span', { className: 'ld3-muted' }, when( row.time ) ) ) );
+					} ) ) : el( 'p', { className: 'ld3-muted' }, t( 'connection.activity.none' ) )
+				)
+			),
+			el( 'div', { className: 'ld3-column' },
+				el( Card, { title: t( 'reconnect' ) }, el( ConnectButton, { state: props.state, label: t( 'reconnect' ) } ) ),
+				el( Card, { title: t( 'key.title' ) }, el( KeySetup, { state: props.state, issued: props.issued, onIssued: props.onIssued } ) ),
+				el( Card, { title: t( 'connection.end' ) }, el( Disconnect, { onDone: props.onDisconnected } ) )
+			)
+		);
+	}
+
+	/* ---- the page ---- */
+
+	function Header( props ) {
+		var link = props.state.link;
+		var key = props.state.key;
+		if ( link ) {
+			return el( 'div', { className: 'ld3-header' },
+				el( Badge, { tone: link.readable ? 'ok' : 'error' }, t( 'status.connected' ) ),
+				el( 'div', { className: 'ld3-header__text' },
+					el( 'strong', null, link.company_name ? t( 'status.connected.with' ) + ' ' + link.company_name : link.origin ),
+					el( 'span', { className: 'ld3-muted' }, ( link.person_name ? t( 'status.by' ) + ' ' + link.person_name + ', ' : '' ) + when( link.linked_at ) )
+				),
+				el( C.Button, { variant: 'secondary', href: link.origin, target: '_blank', rel: 'noopener', __next40pxDefaultSize: true }, t( 'open' ) )
+			);
+		}
+		return el( 'div', { className: 'ld3-header' },
+			el( Badge, { tone: 'ok' }, t( 'status.key' ) ),
+			el( 'div', { className: 'ld3-header__text' }, el( 'span', { className: 'ld3-muted' }, key.last_used_at ? t( 'status.key.used' ) + ' ' + when( key.last_used_at ) : t( 'status.key.unused' ) ) )
+		);
+	}
+
+	function Welcome( props ) {
+		var open = useState( Boolean( props.issued ) );
+		return el( 'div', { className: 'ld3-welcome' },
+			el( Card, { title: t( 'connect.title' ) },
+				el( 'p', null, t( 'connect.intro' ) ),
+				props.state.address ? el( Message, { status: 'warning', text: props.state.address } ) : null,
+				el( ConnectButton, { state: props.state } )
+			),
+			el( Card, null,
+				el( C.Button, { variant: 'link', 'aria-expanded': open[ 0 ], onClick: function () { open[ 1 ]( ! open[ 0 ] ); } }, t( 'key.title' ) ),
+				open[ 0 ] ? el( 'div', { className: 'ld3-more' }, el( KeySetup, { state: props.state, issued: props.issued, onIssued: props.onIssued } ) ) : null
+			)
+		);
+	}
+
+	function useLive( linked ) {
+		var state = useState( { data: null, error: '', busy: false } );
+		var refresh = useCallback( function ( event, first ) {
+			state[ 1 ]( function ( now ) { return { data: now.data, error: now.error, busy: true }; } );
+			api( 'GET', '/overview' + ( first ? '' : '?fresh=1' ) ).then( function ( data ) {
+				state[ 1 ]( { data: data, error: '', busy: false } );
+			}, function ( error ) {
+				state[ 1 ]( { data: null, error: messageOf( error ), busy: false } );
+			} );
+		}, [] );
+		useEffect( function () { if ( linked ) { refresh( null, true ); } }, [ linked ] );
+		return { data: state[ 0 ].data, error: state[ 0 ].error, busy: state[ 0 ].busy, refresh: refresh };
+	}
+
+	function App() {
+		var state = useState( boot.state );
+		var notice = useState( boot.returned ? { status: boot.returned === 'connected' ? 'success' : 'warning', key: 'returned.' + boot.returned } : null );
+		var issued = useState( null );
+		var now = state[ 0 ];
+		var linked = Boolean( now && now.link );
+		var live = useLive( linked && now.link.readable );
+
+		// The one-time state has done its work; a reload must not repeat the message.
+		useEffect( function () {
+			if ( boot.returned ) { window.history.replaceState( null, '', boot.pageUrl ); }
+		}, [] );
+
+		if ( ! now ) { return el( Message, { text: t( 'error' ) } ); }
+
+		function onIssued( answer ) { issued[ 1 ]( answer ); state[ 1 ]( answer.state ); }
+		function onDisconnected( next, key ) { issued[ 1 ]( null ); state[ 1 ]( next ); notice[ 1 ]( { status: key === 'disconnect.done' ? 'success' : 'warning', key: key } ); }
+
+		var top = notice[ 0 ] ? el( Message, { status: notice[ 0 ].status, text: t( notice[ 0 ].key ), onClose: function () { notice[ 1 ]( null ); } } ) : null;
+		if ( ! linked && ( ! now.key || issued[ 0 ] ) ) {
+			return el( 'div', null, top, el( Welcome, { state: now, issued: issued[ 0 ], onIssued: onIssued } ) );
+		}
+		var views = {
+			overview: function () { return el( Overview, { state: now, live: live } ); },
+			publishing: function () { return el( Publishing, { live: live } ); },
+			autopilot: function () { return el( Autopilot, { live: live } ); },
+			bridges: function () { return el( Bridges, { state: now, setState: state[ 1 ] } ); },
+			connection: function () { return el( Connection, { state: now, issued: issued[ 0 ], onIssued: onIssued, onDisconnected: onDisconnected } ); },
+			posts: function () { return el( 'div', { className: 'ld3-grid' }, el( 'div', { className: 'ld3-column' }, el( Posts, { posts: now.posts } ) ), el( 'div', { className: 'ld3-column' }, el( Card, { title: t( 'connect.button' ) }, el( 'p', null, t( 'status.key.more' ) ), el( ConnectButton, { state: now } ) ) ) ); }
+		};
+		var tabs = linked ? [ 'overview', 'publishing', 'autopilot', 'bridges', 'connection' ] : [ 'posts', 'bridges', 'connection' ];
+		return el( 'div', null, top,
+			linked && ! now.link.readable ? el( Message, { text: t( 'status.unreadable' ) } ) : null,
+			el( Header, { state: now } ),
+			el( C.TabPanel, { key: linked ? 'linked' : 'key', className: 'ld3-tabs', initialTabName: linked && ! now.link.readable ? 'connection' : tabs[ 0 ], tabs: tabs.map( function ( name ) { return { name: name, title: t( 'tab.' + ( name === 'posts' ? 'overview' : name ) ) }; } ) }, function ( tab ) { return views[ tab.name ](); } )
+		);
+	}
+
+	wp.element.createRoot( document.getElementById( 'ld3-app' ) ).render( el( App ) );
+}( window.wp, window.ld3Connector ) );

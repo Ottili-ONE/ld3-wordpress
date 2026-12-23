@@ -1,0 +1,971 @@
+# LD3 Connector
+msgid ""
+msgstr ""
+"Project-Id-Version: LD3 Connector\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: de_DE\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/Admin/Dashboard_Widget.php
+msgid "Connected with %s."
+msgstr "Verbunden mit %s."
+
+#: src/Admin/Dashboard_Widget.php src/Support/Activity.php
+msgid "Connected to LD3"
+msgstr "Mit LD3 verbunden"
+
+#: src/Admin/Dashboard_Widget.php
+msgid "%d article is in progress."
+msgid_plural "%d articles are in progress."
+msgstr[0] "%d Artikel ist in Arbeit."
+msgstr[1] "%d Artikel sind in Arbeit."
+
+#: src/Admin/Dashboard_Widget.php src/Admin/Texts.php
+msgid "LD3 can publish here"
+msgstr "LD3 kann hier veröffentlichen"
+
+#: src/Admin/Dashboard_Widget.php src/Ld3/Client.php src/Ld3/Control.php
+msgid "This website is not linked with LD3."
+msgstr "Diese Website ist nicht mit LD3 verknüpft."
+
+#: src/Admin/Dashboard_Widget.php src/Admin/Texts.php
+msgid "New article"
+msgstr "Neuer Artikel"
+
+#: src/Admin/Dashboard_Widget.php src/Admin/Texts.php
+msgid "Connect with LD3"
+msgstr "Mit LD3 verbinden"
+
+#: src/Admin/Page.php src/Support/Diagnostics.php
+msgid "LD3"
+msgstr "LD3"
+
+#: src/Admin/Page.php
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/Admin/Page.php src/Admin/Texts.php
+msgid "Loading…"
+msgstr "Wird geladen …"
+
+#: src/Admin/Post_Panel.php
+msgid "This post was delivered by LD3. If LD3 sends a correction, it replaces the text here. Please change the text in LD3 if you want to keep your changes."
+msgstr "Dieser Beitrag kommt aus LD3. Schickt LD3 eine Korrektur, ersetzt sie den Text hier. Ändere den Text in LD3, wenn deine Änderungen bleiben sollen."
+
+#: src/Admin/Post_Panel.php src/Admin/Texts.php
+msgid "Open LD3"
+msgstr "LD3 öffnen"
+
+#: src/Admin/Site_Health.php
+msgid "Open LD3 Connector"
+msgstr "LD3 Connector öffnen"
+
+#: src/Admin/Texts.php
+msgid "Connect this website to LD3"
+msgstr "Diese Website mit LD3 verbinden"
+
+#: src/Admin/Texts.php
+msgid "LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress."
+msgstr "LD3 veröffentlicht dann hier Artikel, füllt die SEO-Daten aus, und du kannst Artikel direkt aus WordPress starten."
+
+#: src/Admin/Texts.php
+msgid "Address of your LD3"
+msgstr "Adresse deines LD3"
+
+#: src/Admin/Texts.php
+msgid "The address you open in the browser to use LD3."
+msgstr "Die Adresse, die du im Browser öffnest, um LD3 zu benutzen."
+
+#: src/Admin/Texts.php
+msgid "You approve the connection in LD3 and then come back here. No password to copy."
+msgstr "Du bestätigst die Verbindung in LD3 und kommst dann hierher zurück. Kein Passwort zum Kopieren."
+
+#: src/Admin/Texts.php
+msgid "Not possible yet"
+msgstr "Noch nicht möglich"
+
+#: src/Admin/Texts.php
+msgid "Connect with an access key"
+msgstr "Mit einem Zugangsschlüssel verbinden"
+
+#: src/Admin/Texts.php
+msgid "For an LD3 without the one-click connection. LD3 can publish here, but you cannot control LD3 from WordPress."
+msgstr "Für ein LD3 ohne Ein-Klick-Verbindung. LD3 kann hier veröffentlichen, aber du kannst LD3 nicht aus WordPress steuern."
+
+#: src/Admin/Texts.php
+msgid "Create access key"
+msgstr "Zugangsschlüssel erstellen"
+
+#: src/Admin/Texts.php
+msgid "Create a new access key?"
+msgstr "Neuen Zugangsschlüssel erstellen?"
+
+#: src/Admin/Texts.php
+msgid "The current connection stops working at once. LD3 cannot publish here until you have entered the new key there."
+msgstr "Die jetzige Verbindung endet sofort. LD3 kann hier erst wieder veröffentlichen, wenn du den neuen Schlüssel dort eingetragen hast."
+
+#: src/Admin/Texts.php
+msgid "In LD3, open \"Channels\", choose WordPress and enter these three values:"
+msgstr "Öffne in LD3 „Kanäle“, wähle WordPress und trage diese drei Werte ein:"
+
+#: src/Admin/Texts.php
+msgid "Website address"
+msgstr "Website-Adresse"
+
+#: src/Admin/Texts.php
+msgid "User name"
+msgstr "Benutzername"
+
+#: src/Admin/Texts.php
+msgid "Application password"
+msgstr "Anwendungs-Passwort"
+
+#: src/Admin/Texts.php
+msgid "The key is shown only now. If you lose it, simply create a new one."
+msgstr "Der Schlüssel wird nur jetzt angezeigt. Wenn du ihn verlierst, erstelle einfach einen neuen."
+
+#: src/Admin/Texts.php
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/Admin/Texts.php
+msgid "Copied"
+msgstr "Kopiert"
+
+#: src/Admin/Texts.php
+msgid "Done. This website is connected to LD3."
+msgstr "Fertig. Diese Website ist mit LD3 verbunden."
+
+#: src/Admin/Texts.php
+msgid "You did not approve the connection. Nothing was changed."
+msgstr "Du hast die Verbindung nicht bestätigt. Es wurde nichts geändert."
+
+#: src/Admin/Texts.php
+msgid "The connection was not completed. Please try again."
+msgstr "Die Verbindung wurde nicht abgeschlossen. Bitte versuche es noch einmal."
+
+#: src/Admin/Texts.php
+msgid "Connected"
+msgstr "Verbunden"
+
+#: src/Admin/Texts.php
+msgid "Connected with"
+msgstr "Verbunden mit"
+
+#: src/Admin/Texts.php
+msgid "Approved by"
+msgstr "Bestätigt von"
+
+#: src/Admin/Texts.php
+msgid "Last access by LD3:"
+msgstr "Letzter Zugriff durch LD3:"
+
+#: src/Admin/Texts.php
+msgid "LD3 has not used the key yet."
+msgstr "LD3 hat den Schlüssel noch nicht benutzt."
+
+#: src/Admin/Texts.php
+msgid "Connect with one click to start articles and change LD3 settings from here as well."
+msgstr "Verbinde dich mit einem Klick, um auch von hier aus Artikel zu starten und LD3 einzustellen."
+
+#: src/Admin/Texts.php
+msgid "The stored access to LD3 can no longer be read. Please connect again."
+msgstr "Der gespeicherte Zugang zu LD3 ist nicht mehr lesbar. Bitte verbinde die Website neu."
+
+#: src/Admin/Texts.php
+msgid "Connect again"
+msgstr "Neu verbinden"
+
+#: src/Admin/Texts.php
+msgid "Disconnect"
+msgstr "Verbindung trennen"
+
+#: src/Admin/Texts.php
+msgid "Disconnect from LD3?"
+msgstr "Verbindung zu LD3 trennen?"
+
+#: src/Admin/Texts.php
+msgid "LD3 can no longer publish here. Your posts stay as they are."
+msgstr "LD3 kann hier dann nicht mehr veröffentlichen. Deine Beiträge bleiben, wie sie sind."
+
+#: src/Admin/Texts.php
+msgid "Disconnected here. LD3 could not be told, so please remove the website there as well."
+msgstr "Hier getrennt. LD3 war nicht erreichbar, bitte entferne die Website auch dort."
+
+#: src/Admin/Texts.php
+msgid "Disconnected."
+msgstr "Getrennt."
+
+#: src/Admin/Texts.php
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/Admin/Texts.php
+msgid "Try again"
+msgstr "Noch einmal versuchen"
+
+#: src/Admin/Texts.php
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+#: src/Admin/Texts.php
+msgid "Save"
+msgstr "Speichern"
+
+#: src/Admin/Texts.php
+msgid "Saved."
+msgstr "Gespeichert."
+
+#: src/Admin/Texts.php
+msgid "That did not work."
+msgstr "Das hat nicht geklappt."
+
+#: src/Admin/Texts.php
+msgid "Overview"
+msgstr "Übersicht"
+
+#: src/Admin/Texts.php
+msgid "Publishing"
+msgstr "Veröffentlichen"
+
+#: src/Admin/Texts.php
+msgid "Autopilot"
+msgstr "Autopilot"
+
+#: src/Admin/Texts.php
+msgid "Plugins"
+msgstr "Plugins"
+
+#: src/Admin/Texts.php
+msgid "Connection"
+msgstr "Verbindung"
+
+#: src/Admin/Texts.php
+msgid "Please sign in to LD3"
+msgstr "Bitte melde dich in LD3 an"
+
+#: src/Admin/Texts.php
+msgid "LD3 works on your behalf while you are signed in there. Sign in, then refresh this page."
+msgstr "LD3 arbeitet in deinem Namen, solange du dort angemeldet bist. Melde dich an und aktualisiere dann diese Seite."
+
+#: src/Admin/Texts.php
+msgid "Sign in to LD3"
+msgstr "In LD3 anmelden"
+
+#: src/Admin/Texts.php
+msgid "What should the article be about?"
+msgstr "Worum soll es im Artikel gehen?"
+
+#: src/Admin/Texts.php
+msgid "Sources (optional)"
+msgstr "Quellen (freiwillig)"
+
+#: src/Admin/Texts.php
+msgid "Web pages LD3 should read first, one per line."
+msgstr "Webseiten, die LD3 zuerst lesen soll, eine pro Zeile."
+
+#: src/Admin/Texts.php
+msgid "Project"
+msgstr "Projekt"
+
+#: src/Admin/Texts.php
+msgid "Start article"
+msgstr "Artikel starten"
+
+#: src/Admin/Texts.php
+msgid "LD3 is working on it. You review and release the article in LD3."
+msgstr "LD3 arbeitet daran. Prüfen und freigeben kannst du den Artikel in LD3."
+
+#: src/Admin/Texts.php
+msgid "Open the article in LD3"
+msgstr "Artikel in LD3 öffnen"
+
+#: src/Admin/Texts.php
+msgid "There is no project in LD3 yet. Create one there first."
+msgstr "In LD3 gibt es noch kein Projekt. Lege dort zuerst eines an."
+
+#: src/Admin/Texts.php
+msgid "In progress in LD3"
+msgstr "In Arbeit in LD3"
+
+#: src/Admin/Texts.php
+msgid "LD3 is not working on an article right now."
+msgstr "LD3 arbeitet gerade an keinem Artikel."
+
+#: src/Admin/Texts.php
+msgid "LD3 could not provide this right now."
+msgstr "LD3 konnte das gerade nicht liefern."
+
+#: src/Admin/Texts.php
+msgid "Waiting to start"
+msgstr "Startet gleich"
+
+#: src/Admin/Texts.php
+msgid "In progress"
+msgstr "In Arbeit"
+
+#: src/Admin/Texts.php
+msgid "Waiting for you"
+msgstr "Wartet auf dich"
+
+#: src/Admin/Texts.php
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: src/Admin/Texts.php
+msgid "Finished"
+msgstr "Fertig"
+
+#: src/Admin/Texts.php
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+#: src/Admin/Texts.php
+msgid "Finding the topic"
+msgstr "Themensuche"
+
+#: src/Admin/Texts.php
+msgid "Research"
+msgstr "Recherche"
+
+#: src/Admin/Texts.php
+msgid "Writing"
+msgstr "Schreiben"
+
+#: src/Admin/Texts.php
+msgid "Review"
+msgstr "Prüfung"
+
+#: src/Admin/Texts.php
+msgid "Picture"
+msgstr "Bild"
+
+#: src/Admin/Texts.php
+msgid "Release"
+msgstr "Freigabe"
+
+#: src/Admin/Texts.php
+msgid "Upkeep"
+msgstr "Pflege"
+
+#: src/Admin/Texts.php
+msgid "From LD3 on this website"
+msgstr "Von LD3 auf dieser Website"
+
+#: src/Admin/Texts.php
+msgid "LD3 has not delivered a post here yet."
+msgstr "LD3 hat hier noch keinen Beitrag abgeliefert."
+
+#: src/Admin/Texts.php
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/Admin/Texts.php
+msgid "View"
+msgstr "Ansehen"
+
+#: src/Admin/Texts.php
+msgid "How LD3 publishes here"
+msgstr "So veröffentlicht LD3 hier"
+
+#: src/Admin/Texts.php
+msgid "When an article is released in LD3"
+msgstr "Wenn ein Artikel in LD3 freigegeben ist"
+
+#: src/Admin/Texts.php
+msgid "Create a draft; somebody publishes it in WordPress"
+msgstr "Entwurf anlegen; jemand veröffentlicht ihn in WordPress"
+
+#: src/Admin/Texts.php
+msgid "Put it on the website directly"
+msgstr "Direkt auf die Website stellen"
+
+#: src/Admin/Texts.php
+msgid "Status of new posts"
+msgstr "Status neuer Beiträge"
+
+#: src/Admin/Texts.php
+msgid "Published"
+msgstr "Veröffentlicht"
+
+#: src/Admin/Texts.php
+msgid "Pending review"
+msgstr "Ausstehende Prüfung"
+
+#: src/Admin/Texts.php
+msgid "Private"
+msgstr "Privat"
+
+#: src/Admin/Texts.php
+msgid "Draft"
+msgstr "Entwurf"
+
+#: src/Admin/Texts.php
+msgid "Category, if LD3 has not chosen one"
+msgstr "Kategorie, wenn LD3 keine gewählt hat"
+
+#: src/Admin/Texts.php
+msgid "None"
+msgstr "Keine"
+
+#: src/Admin/Texts.php
+msgid "With the autopilot, LD3 starts articles for a project by itself. Theme, number and times are set in LD3."
+msgstr "Mit dem Autopiloten startet LD3 von selbst Artikel für ein Projekt. Thema, Anzahl und Zeiten stellst du in LD3 ein."
+
+#: src/Admin/Texts.php
+msgid "Not set up yet. Set the theme and times in LD3 first."
+msgstr "Noch nicht eingerichtet. Lege Thema und Zeiten zuerst in LD3 fest."
+
+#: src/Admin/Texts.php
+msgid "Up to %d a day"
+msgstr "Bis zu %d am Tag"
+
+#: src/Admin/Texts.php
+msgid "Publishes by itself"
+msgstr "Veröffentlicht von selbst"
+
+#: src/Admin/Texts.php
+msgid "Paused by LD3"
+msgstr "Von LD3 pausiert"
+
+#: src/Admin/Texts.php
+msgid "Only an owner or administrator in LD3 can change this."
+msgstr "Das können nur Inhaber oder Admins in LD3 ändern."
+
+#: src/Admin/Texts.php
+msgid "Set up in LD3"
+msgstr "In LD3 einrichten"
+
+#: src/Admin/Texts.php
+msgid "Plugins LD3 can work with"
+msgstr "Plugins, mit denen LD3 arbeiten kann"
+
+#: src/Admin/Texts.php
+msgid "LD3 uses these plugins through their own functions. Switch off what LD3 should leave alone."
+msgstr "LD3 benutzt diese Plugins über ihre eigenen Funktionen. Schalte aus, was LD3 in Ruhe lassen soll."
+
+#: src/Admin/Texts.php
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+#: src/Admin/Texts.php
+msgid "Connection check"
+msgstr "Verbindungsprüfung"
+
+#: src/Admin/Texts.php
+msgid "What happened"
+msgstr "Was passiert ist"
+
+#: src/Admin/Texts.php
+msgid "Nothing yet."
+msgstr "Noch nichts."
+
+#: src/Admin/Texts.php
+msgid "End connection"
+msgstr "Verbindung beenden"
+
+#: src/Admin/Texts.php
+msgid "OK"
+msgstr "OK"
+
+#: src/Admin/Texts.php
+msgid "Note"
+msgstr "Hinweis"
+
+#: src/Admin/Texts.php
+msgid "Problem"
+msgstr "Problem"
+
+#: src/Auth/Authenticator.php
+msgid "The LD3 key cannot be used for this route."
+msgstr "Der LD3-Schlüssel gilt für diese Adresse nicht."
+
+#: src/Auth/Authenticator.php
+msgid "The LD3 key cannot delete content."
+msgstr "Der LD3-Schlüssel kann keine Inhalte löschen."
+
+#: src/Auth/Authenticator.php
+msgid "The LD3 key cannot change these settings."
+msgstr "Der LD3-Schlüssel kann diese Einstellungen nicht ändern."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "LD3 puts its text into the editor widget of your layout and leaves everything else untouched."
+msgstr "LD3 setzt seinen Text in das Editor-Widget deines Layouts und lässt alles andere unberührt."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The LD3 marker is invalid."
+msgstr "Die LD3-Markierung ist ungültig."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "More than one post carries this LD3 marker."
+msgstr "Mehr als ein Beitrag trägt diese LD3-Markierung."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not edit this post."
+msgstr "Der verbundene Benutzer darf diesen Beitrag nicht bearbeiten."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "SiteOrigin Page Builder and the SiteOrigin Widgets Bundle must both be active."
+msgstr "SiteOrigin Page Builder und das SiteOrigin Widgets Bundle müssen beide aktiv sein."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "SiteOrigin could not build the page from this layout."
+msgstr "SiteOrigin konnte die Seite aus diesem Layout nicht erzeugen."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "A title and a text are required."
+msgstr "Titel und Text sind Pflicht."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "This status is not supported."
+msgstr "Dieser Status wird nicht unterstützt."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not publish posts."
+msgstr "Der verbundene Benutzer darf keine Beiträge veröffentlichen."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not assign categories or tags."
+msgstr "Der verbundene Benutzer darf keine Kategorien oder Schlagwörter zuweisen."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not use this picture."
+msgstr "Der verbundene Benutzer darf dieses Bild nicht verwenden."
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The existing layout is damaged and was not changed."
+msgstr "Das vorhandene Layout ist beschädigt und wurde nicht geändert."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "LD3 creates and updates events with date, place, organizer, price and picture."
+msgstr "LD3 legt Veranstaltungen mit Datum, Ort, Veranstalter, Preis und Bild an und aktualisiert sie."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "What the connected user may do with events"
+msgstr "Was der verbundene Benutzer mit Veranstaltungen tun darf"
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "Find the event of an LD3 article"
+msgstr "Die Veranstaltung zu einem LD3-Artikel finden"
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "Create or update an event"
+msgstr "Eine Veranstaltung anlegen oder aktualisieren"
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar is not active on this website."
+msgstr "The Events Calendar ist auf dieser Website nicht aktiv."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The package and version numbers are invalid."
+msgstr "Paket- und Versionsnummer sind ungültig."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "More than one event belongs to this LD3 article. Please remove the extra one first."
+msgstr "Zu diesem LD3-Artikel gehört mehr als eine Veranstaltung. Bitte entferne zuerst die überzählige."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event of this article exists, but the connected user may not edit it."
+msgstr "Die Veranstaltung zu diesem Artikel gibt es, aber der verbundene Benutzer darf sie nicht bearbeiten."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event must be a JSON object."
+msgstr "Die Veranstaltung muss ein JSON-Objekt sein."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar did not create the event."
+msgstr "The Events Calendar hat die Veranstaltung nicht angelegt."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "This event does not belong to this LD3 article."
+msgstr "Diese Veranstaltung gehört nicht zu diesem LD3-Artikel."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar did not save the event."
+msgstr "The Events Calendar hat die Veranstaltung nicht gespeichert."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event was saved, but not with the requested time zone. Please read it before trying again."
+msgstr "Die Veranstaltung wurde gespeichert, aber nicht mit der gewünschten Zeitzone. Bitte sieh sie dir an, bevor du es noch einmal versuchst."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event was saved, but its categories were not."
+msgstr "Die Veranstaltung wurde gespeichert, ihre Kategorien aber nicht."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event needs a title."
+msgstr "Eine Veranstaltung braucht einen Titel."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The status must be draft, pending or publish."
+msgstr "Der Status muss draft, pending oder publish sein."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not publish events."
+msgstr "Der verbundene Benutzer darf keine Veranstaltungen veröffentlichen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The time zone is unknown."
+msgstr "Die Zeitzone ist unbekannt."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event needs a valid start and end."
+msgstr "Eine Veranstaltung braucht einen gültigen Beginn und ein gültiges Ende."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event must end after it starts."
+msgstr "Die Veranstaltung muss nach ihrem Beginn enden."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event address must start with https://."
+msgstr "Die Adresse der Veranstaltung muss mit https:// beginnen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The price must be a number."
+msgstr "Der Preis muss eine Zahl sein."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The picture is not in the media library."
+msgstr "Das Bild ist nicht in der Mediathek."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The place or organizer does not exist."
+msgstr "Den Ort oder Veranstalter gibt es nicht."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "A place or organizer needs a name."
+msgstr "Ein Ort oder Veranstalter braucht einen Namen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "More than one place or organizer has this name. Please remove the duplicates first."
+msgstr "Mehr als ein Ort oder Veranstalter trägt diesen Namen. Bitte entferne zuerst die doppelten."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not use this place or organizer."
+msgstr "Der verbundene Benutzer darf diesen Ort oder Veranstalter nicht verwenden."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not create places or organizers."
+msgstr "Der verbundene Benutzer darf keine Orte oder Veranstalter anlegen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The website of a place or organizer must start with https://."
+msgstr "Die Website eines Ortes oder Veranstalters muss mit https:// beginnen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar did not create the place or organizer."
+msgstr "The Events Calendar hat den Ort oder Veranstalter nicht angelegt."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not assign event categories."
+msgstr "Der verbundene Benutzer darf keine Veranstaltungskategorien zuweisen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event category does not exist."
+msgstr "Eine Veranstaltungskategorie gibt es nicht."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event category \"%s\" must exist exactly once."
+msgstr "Die Veranstaltungskategorie „%s“ muss es genau einmal geben."
+
+#: src/Bridge/Registry.php src/Rest/Admin_Routes.php
+msgid "This bridge is not available on this website."
+msgstr "Diese Brücke gibt es auf dieser Website nicht."
+
+#: src/Bridge/Registry.php
+msgid "This bridge does not have this action."
+msgstr "Diese Brücke kennt diese Aktion nicht."
+
+#: src/Bridge/Registry.php
+msgid "The connected WordPress user may not do this."
+msgstr "Der verbundene WordPress-Benutzer darf das nicht."
+
+#: src/Bridge/Registry.php
+msgid "The plugin behind this bridge reported an error."
+msgstr "Das Plugin hinter dieser Brücke hat einen Fehler gemeldet."
+
+#: src/Bridge/Registry.php
+msgid "Unknown arguments."
+msgstr "Unbekannte Angaben."
+
+#: src/Bridge/Registry.php
+msgid "A required argument is missing."
+msgstr "Eine Pflichtangabe fehlt."
+
+#: src/Bridge/Seo/Aioseo.php
+msgid "This version of All in One SEO is too old. Please update it to 4.9.8 or later."
+msgstr "Diese Version von All in One SEO ist zu alt. Bitte aktualisiere sie auf 4.9.8 oder neuer."
+
+#: src/Bridge/Seo/Aioseo.php
+msgid "All in One SEO cannot be reached for this content type."
+msgstr "All in One SEO ist für diesen Inhaltstyp nicht erreichbar."
+
+#: src/Bridge/Seo/Rank_Math.php
+msgid "Rank Math shows nothing to visitors until its setup assistant is finished or skipped."
+msgstr "Rank Math zeigt Besuchern nichts an, bis sein Einrichtungsassistent abgeschlossen oder übersprungen ist."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "SEO"
+msgstr "SEO"
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "LD3 fills in the title, description, focus keyword and social texts in your SEO plugin."
+msgstr "LD3 füllt Titel, Beschreibung, Fokus-Keyword und Social-Media-Texte in deinem SEO-Plugin aus."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "More than one SEO plugin is active. LD3 writes nothing until only one is left."
+msgstr "Mehr als ein SEO-Plugin ist aktiv. LD3 schreibt nichts, bis nur noch eines übrig ist."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "Read the SEO data of a post"
+msgstr "Die SEO-Daten eines Beitrags lesen"
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "Write the SEO data of a post"
+msgstr "Die SEO-Daten eines Beitrags schreiben"
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "Please provide at least one SEO field."
+msgstr "Bitte gib mindestens ein SEO-Feld an."
+
+#: src/Bridge/Seo/Seo_Bridge.php src/Support/Diagnostics.php
+msgid "The connected WordPress user may not change SEO data."
+msgstr "Der verbundene WordPress-Benutzer darf SEO-Daten nicht ändern."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The active SEO plugin does not have every requested field."
+msgstr "Das aktive SEO-Plugin hat nicht jedes gewünschte Feld."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The SEO plugin did not keep a value. Please read the SEO data before trying again."
+msgstr "Das SEO-Plugin hat einen Wert nicht übernommen. Bitte lies die SEO-Daten, bevor du es noch einmal versuchst."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "SEO values must be text."
+msgstr "SEO-Werte müssen Text sein."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "This value is not one of the allowed choices."
+msgstr "Dieser Wert gehört nicht zu den erlaubten."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The canonical address must be a valid web address."
+msgstr "Die kanonische Adresse muss eine gültige Webadresse sein."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The requested SEO plugin is not active."
+msgstr "Das gewünschte SEO-Plugin ist nicht aktiv."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "No supported SEO plugin is active."
+msgstr "Kein unterstütztes SEO-Plugin ist aktiv."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "More than one SEO plugin is active. Please keep only one."
+msgstr "Mehr als ein SEO-Plugin ist aktiv. Bitte behalte nur eines."
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "This post does not exist."
+msgstr "Diesen Beitrag gibt es nicht."
+
+#: src/Bridge/Seo/Seo_Framework.php
+msgid "This version of The SEO Framework is too old. Please update it to 5.0 or later."
+msgstr "Diese Version von The SEO Framework ist zu alt. Bitte aktualisiere sie auf 5.0 oder neuer."
+
+#: src/Bridge/Seo/Yoast.php
+msgid "Yoast SEO saved the data but could not update its index."
+msgstr "Yoast SEO hat die Daten gespeichert, konnte aber seinen Index nicht aktualisieren."
+
+#: src/Connect/Handshake.php
+msgid "Please enter the address of your LD3, starting with https://."
+msgstr "Bitte gib die Adresse deines LD3 ein, beginnend mit https://."
+
+#: src/Connect/Handshake.php
+msgid "This connection attempt is unknown, has expired or was already used. Please start again in WordPress."
+msgstr "Dieser Verbindungsversuch ist unbekannt, abgelaufen oder schon benutzt. Bitte beginne in WordPress noch einmal."
+
+#: src/Connect/Handshake.php
+msgid "The person who started this connection may no longer connect this website."
+msgstr "Wer diese Verbindung begonnen hat, darf diese Website nicht mehr verbinden."
+
+#: src/Connect/Handshake.php
+msgid "There is no open connection attempt."
+msgstr "Es gibt keinen offenen Verbindungsversuch."
+
+#: src/Connect/Handshake.php
+msgid "The link token has an unknown format."
+msgstr "Das Verknüpfungs-Token hat ein unbekanntes Format."
+
+#: src/Ld3/Client.php
+msgid "This LD3 does not offer the one-click connection yet. You can connect with an access key instead."
+msgstr "Dieses LD3 bietet die Ein-Klick-Verbindung noch nicht an. Du kannst stattdessen einen Zugangsschlüssel verwenden."
+
+#: src/Ld3/Client.php
+msgid "The stored LD3 access can no longer be read, probably because the security keys in wp-config.php were changed. Please connect again."
+msgstr "Der gespeicherte Zugang zu LD3 ist nicht mehr lesbar, wahrscheinlich weil die Sicherheitsschlüssel in der wp-config.php geändert wurden. Bitte verbinde die Website neu."
+
+#: src/Ld3/Client.php
+msgid "LD3 cannot be reached at this address. Please check the address and try again."
+msgstr "LD3 ist unter dieser Adresse nicht erreichbar. Bitte prüfe die Adresse und versuche es noch einmal."
+
+#: src/Ld3/Client.php
+msgid "LD3 no longer accepts this website. Please connect again."
+msgstr "LD3 akzeptiert diese Website nicht mehr. Bitte verbinde sie neu."
+
+#: src/Ld3/Client.php
+msgid "The connection was removed in LD3. Please connect again."
+msgstr "Die Verbindung wurde in LD3 entfernt. Bitte verbinde die Website neu."
+
+#: src/Ld3/Client.php
+msgid "Please sign in to LD3 once. LD3 only works for you while you are signed in there."
+msgstr "Bitte melde dich einmal in LD3 an. LD3 arbeitet nur für dich, solange du dort angemeldet bist."
+
+#: src/Ld3/Client.php
+msgid "Only an owner or administrator of the company in LD3 may do this."
+msgstr "Das dürfen nur Inhaber oder Admins der Firma in LD3."
+
+#: src/Ld3/Client.php
+msgid "The person who connected this website may not do this in LD3."
+msgstr "Wer diese Website verbunden hat, darf das in LD3 nicht."
+
+#: src/Ld3/Client.php
+msgid "This project has no writing guide yet. Please create it in LD3 first."
+msgstr "Dieses Projekt hat noch keine Schreibvorgaben. Bitte lege sie zuerst in LD3 an."
+
+#: src/Ld3/Client.php
+msgid "LD3 could not read the categories of this website. Please try again."
+msgstr "LD3 konnte die Kategorien dieser Website nicht lesen. Bitte versuche es noch einmal."
+
+#: src/Ld3/Client.php
+msgid "The autopilot of this project has not been set up yet. Please set it up in LD3 first."
+msgstr "Der Autopilot dieses Projekts ist noch nicht eingerichtet. Bitte richte ihn zuerst in LD3 ein."
+
+#: src/Ld3/Client.php
+msgid "LD3 did not accept this input."
+msgstr "LD3 hat diese Eingabe nicht angenommen."
+
+#: src/Ld3/Client.php
+msgid "This LD3 does not support this function yet."
+msgstr "Dieses LD3 unterstützt diese Funktion noch nicht."
+
+#: src/Ld3/Client.php
+msgid "LD3 is not available right now. Please try again in a moment."
+msgstr "LD3 ist gerade nicht verfügbar. Bitte versuche es gleich noch einmal."
+
+#: src/Ld3/Client.php
+msgid "LD3 refused the request."
+msgstr "LD3 hat die Anfrage abgelehnt."
+
+#: src/Rest/Admin_Routes.php
+msgid "\"%s\" is not a public web address with https://."
+msgstr "„%s“ ist keine öffentliche Webadresse mit https://."
+
+#: src/Rest/Admin_Routes.php
+msgid "LD3 reads at most 10 sources per article."
+msgstr "LD3 liest höchstens 10 Quellen pro Artikel."
+
+#: src/Rest/Admin_Routes.php
+msgid "on"
+msgstr "an"
+
+#: src/Rest/Admin_Routes.php
+msgid "off"
+msgstr "aus"
+
+#: src/Rest/Content_Routes.php
+msgid "The package number is invalid."
+msgstr "Die Paketnummer ist ungültig."
+
+#: src/Rest/Content_Routes.php
+msgid "More than one post belongs to this LD3 article. Please remove the extra one first."
+msgstr "Zu diesem LD3-Artikel gehört mehr als ein Beitrag. Bitte entferne zuerst den überzähligen."
+
+#: src/Support/Activity.php
+msgid "Connection started"
+msgstr "Verbindung begonnen"
+
+#: src/Support/Activity.php
+msgid "Access key created"
+msgstr "Zugangsschlüssel erstellt"
+
+#: src/Support/Activity.php
+msgid "Disconnected"
+msgstr "Getrennt"
+
+#: src/Support/Activity.php
+msgid "Disconnected by LD3"
+msgstr "Von LD3 getrennt"
+
+#: src/Support/Activity.php
+msgid "Bridge switched on"
+msgstr "Brücke eingeschaltet"
+
+#: src/Support/Activity.php
+msgid "Bridge switched off"
+msgstr "Brücke ausgeschaltet"
+
+#: src/Support/Activity.php
+msgid "Article started in LD3"
+msgstr "Artikel in LD3 gestartet"
+
+#: src/Support/Activity.php
+msgid "Publishing settings changed"
+msgstr "Einstellungen zum Veröffentlichen geändert"
+
+#: src/Support/Activity.php
+msgid "Autopilot changed"
+msgstr "Autopilot geändert"
+
+#: src/Support/Delivery_Meta.php
+msgid "(no title)"
+msgstr "(ohne Titel)"
+
+#: src/Support/Diagnostics.php
+msgid "Address of this website"
+msgstr "Adresse dieser Website"
+
+#: src/Support/Diagnostics.php
+msgid "This website only runs on your computer. LD3 cannot reach it there."
+msgstr "Diese Website läuft nur auf deinem Computer. LD3 kann sie dort nicht erreichen."
+
+#: src/Support/Diagnostics.php
+msgid "LD3 only connects to websites with https. Please switch this website to https first."
+msgstr "LD3 verbindet sich nur mit Websites über https. Bitte stelle diese Website zuerst auf https um."
+
+#: src/Support/Diagnostics.php
+msgid "Sign-in header"
+msgstr "Anmelde-Kopfzeile"
+
+#: src/Support/Diagnostics.php
+msgid "This website could not call itself, so this could not be checked. A firewall or security plugin may block the REST API."
+msgstr "Diese Website konnte sich nicht selbst aufrufen, deshalb ließ sich das nicht prüfen. Vielleicht sperrt eine Firewall oder ein Sicherheits-Plugin die REST-API."
+
+#: src/Support/Diagnostics.php
+msgid "The web server passes the sign-in on."
+msgstr "Der Webserver reicht die Anmeldung weiter."
+
+#: src/Support/Diagnostics.php
+msgid "The web server removes the \"Authorization\" header, so LD3 cannot sign in. Please ask your host to pass it on to PHP."
+msgstr "Der Webserver entfernt die Kopfzeile „Authorization“, deshalb kann sich LD3 nicht anmelden. Bitte deinen Hoster, sie an PHP weiterzureichen."
+
+#: src/Support/Diagnostics.php
+msgid "LD3 answers and accepts this website."
+msgstr "LD3 antwortet und akzeptiert diese Website."
+
+#: src/Support/Diagnostics.php
+msgid "LD3 can be reached and is ready to connect."
+msgstr "LD3 ist erreichbar und bereit für die Verbindung."
+
+#: src/Support/Diagnostics.php
+msgid "SEO plugin"
+msgstr "SEO-Plugin"
+
+#: src/Support/Diagnostics.php
+msgid "The SEO bridge is switched off. LD3 cannot fill in titles and descriptions."
+msgstr "Die SEO-Brücke ist ausgeschaltet. LD3 kann keine Titel und Beschreibungen eintragen."
+
+#: src/Support/Diagnostics.php
+msgid "No supported SEO plugin is active. LD3 needs one to publish articles with SEO texts: Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework."
+msgstr "Kein unterstütztes SEO-Plugin ist aktiv. LD3 braucht eines, um Artikel mit SEO-Texten zu veröffentlichen: Yoast SEO, Rank Math, All in One SEO, SEOPress oder The SEO Framework."
