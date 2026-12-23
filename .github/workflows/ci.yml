@@ -75,7 +75,8 @@ jobs:
           server=$!
           trap 'kill $server' EXIT
           for _ in $(seq 1 150); do
-            curl -fs -o /dev/null "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe" && break
+            # Exactly 200: while WordPress starts it answers with a redirect, before the plugin is active.
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe")" = 200 ] && break
             kill -0 $server
             sleep 2
           done
