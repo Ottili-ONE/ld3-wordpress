@@ -72,6 +72,21 @@ add_action(
 				},
 			)
 		);
+		// Runs uninstall.php without deleting the plugin: its folder is the mounted source code.
+		register_rest_route(
+			'ld3-e2e/v1',
+			'/uninstall',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => static function () {
+					global $wpdb;
+					define( 'WP_UNINSTALL_PLUGIN', 'ld3-wordpress/ld3-wordpress.php' );
+					require WP_PLUGIN_DIR . '/ld3-wordpress/uninstall.php';
+					return array( 'left' => $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE '%ld3_connector%'" ) );
+				},
+			)
+		);
 		register_rest_route(
 			'ld3-e2e/v1',
 			'/hash',

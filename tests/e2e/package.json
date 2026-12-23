@@ -1,0 +1,12 @@
+{
+  "name": "ld3-connector-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wordpress": "node server.mjs",
+    "test": "node --test --test-concurrency=1 *.test.mjs"
+  },
+  "devDependencies": {
+    "@wp-playground/cli": "3.1.72"
+  }
+}

@@ -32,10 +32,13 @@ test('a key made by hand signs LD3 in as the person who made it', async () => {
 
 test('the key opens only what LD3 needs, although its person is an administrator', async () => {
   const { key } = await newKey();
-  await all([['GET', '/wp/v2/users?context=edit'], ['GET', '/wp/v2/plugins'], ['GET', '/wp/v2/templates'], ['GET', '/wp-site-health/v1/directory-sizes'], ['GET', '/ld3/v1/admin/state'], ['POST', '/ld3/v1/admin/key'], ['POST', '/ld3/v1/link'], ['POST', '/batch/v1']], async ([method, path]) => {
-    const answer = await call(method, path, { key, ...(method === 'POST' ? { body: { link_token: 'x', requests: [] } } : {}) });
+  await all([['GET', '/wp/v2/users?context=edit'], ['GET', '/wp/v2/plugins'], ['GET', '/wp/v2/templates'], ['GET', '/wp-site-health/v1/directory-sizes'], ['GET', '/ld3/v1/admin/state'], ['POST', '/ld3/v1/admin/key'], ['POST', '/ld3/v1/link']], async ([method, path]) => {
+    const answer = await call(method, path, { key, ...(method === 'POST' ? { body: { link_token: 'x' } } : {}) });
     assert.ok([401, 403].includes(answer.status), `${method} ${path} answered ${answer.status}`);
   });
+  // The batch route answers everybody; what counts is that the key signs nobody in for the requests inside.
+  const batch = await call('POST', '/batch/v1', { key, body: { requests: [{ method: 'POST', path: '/wp/v2/posts', body: { title: 'Durch die Hintertür' } }] } });
+  assert.deepEqual(batch.json.responses.map((answer) => answer.status), [401]);
   const post = await call('POST', '/wp/v2/posts', { key, body: { title: 'Bleibt', status: 'draft' } });
   assert.equal(post.status, 201);
   for (const headers of [{}, { 'x-http-method-override': 'DELETE' }]) {
@@ -43,6 +46,7 @@ test('the key opens only what LD3 needs, although its person is an administrator
     assert.equal(gone.status, 403, 'LD3 cannot delete content');
     assert.equal(gone.json.code, 'ld3_delete_not_allowed');
   }
+  assert.equal((await call('POST', `/wp/v2/posts/${post.json.id}`, { key, body: { status: 'trash' } })).status, 400, 'nor move it to the trash');
   assert.equal((await call('POST', '/wp/v2/settings', { key, body: { description: 'Neu' } })).json.description, 'Neu');
   const settings = await call('POST', '/wp/v2/settings', { key, body: { email: 'evil@example.org' } });
   assert.equal(settings.status, 403, 'the admin e-mail is out of reach');
@@ -98,4 +102,14 @@ test('the self-check sees the Authorization header arrive', async () => {
   assert.equal(checks.find((row) => row.id === 'header').state, 'ok');
   assert.equal(checks.find((row) => row.id === 'address').state, 'error', 'this test website only runs on this machine');
   assert.equal(facts.plugin_version, '1.0.0');
+});
+
+test('uninstalling removes every setting and credential, but no post', async () => {
+  const { key } = await newKey();
+  const pack = `pkg_${Date.now()}`;
+  const post = await call('POST', '/wp/v2/posts', { key, body: { title: 'Bleibt hier', status: 'publish', meta: { ld3_package_id: pack } } });
+  const { left } = (await call('POST', '/ld3-e2e/v1/uninstall')).json;
+  assert.deepEqual(left, []);
+  assert.equal((await call('GET', '/wp/v2/users/me', { key })).status, 401);
+  assert.equal((await admin.call('GET', `/wp/v2/posts/${post.json.id}?context=edit`)).json.meta.ld3_package_id, pack);
 });

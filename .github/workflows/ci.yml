@@ -13,52 +13,70 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  php-lint:
-    name: PHP ${{ matrix.php-version }} syntax and connector tests
+  code:
+    name: PHP ${{ matrix.php-version }} syntax and translations
     runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        php-version: ['7.4', '8.2']
+        php-version: ['7.4', '8.4']
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up PHP ${{ matrix.php-version }}
-        uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
           coverage: none
         env:
           runner: self-hosted
-
       - name: Verify the selected PHP runtime
+        run: test "$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')" = "${{ matrix.php-version }}"
+      - name: PHP syntax
         shell: bash
         run: |
           set -euo pipefail
-          ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
-          if [[ "$ACTUAL_PHP" != "${{ matrix.php-version }}" ]]; then
-            echo "Expected PHP ${{ matrix.php-version }}, found $ACTUAL_PHP." >&2
-            exit 1
-          fi
-          php -v
+          git ls-files -z '*.php' | xargs -0 -n1 php -l
+      - name: Every text is translated
+        run: php tools/translations.php --check
+      - run: git diff --check
 
-      - name: Lint PHP and run connector behavior suites
+  wordpress:
+    name: WordPress ${{ matrix.wp }} on PHP ${{ matrix.php }}
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - { wp: latest, php: '8.3', tests: '*.test.mjs' }
+          # The oldest versions the plugin supports; the third-party plugins need newer ones.
+          - { wp: '6.2', php: '7.4', tests: 'key.test.mjs handshake.test.mjs' }
+    defaults:
+      run:
+        working-directory: tests/e2e
         shell: bash
+    env:
+      PORT: '24870'
+      WP: ${{ matrix.wp }}
+      PHP: ${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check ../../assets/admin.js
+      - run: npm install --no-audit --no-fund
+      - name: Test against a real WordPress
         run: |
           set -euo pipefail
-
-          while IFS= read -r -d '' file; do
-            php -l "$file"
-          done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
-
-          php tests/api-client.test.php
-          php tests/connector-auth.test.php
-          php tests/connect-flow.test.php
-          php tests/events-calendar-api.test.php
-          php tests/siteorigin-publishing.test.php
-          php tests/seo-integration.test.php
-          php tests/wordpress-api.test.php
-          php tests/uninstall.test.php
-          git diff --check
+          node server.mjs > wordpress.log 2>&1 &
+          server=$!
+          trap 'kill $server' EXIT
+          for _ in $(seq 1 150); do
+            curl -fs -o /dev/null "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe" && break
+            kill -0 $server
+            sleep 2
+          done
+          node --test --test-concurrency=1 ${{ matrix.tests }} || { tail -50 wordpress.log; exit 1; }

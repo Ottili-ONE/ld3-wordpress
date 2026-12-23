@@ -36,6 +36,7 @@ for (const plugin of PLUGINS.filter((row) => wanted.includes(row.id))) {
     await e2e.plugins(plugin.file);
     if (plugin.id === 'rank_math') {
       // Rank Math prints nothing before its assistant is done. LD3 must hear that instead of a "saved" nobody can see.
+      await e2e.option('rank_math_registration_skip', false);
       const row = (await call('GET', '/ld3/v1/seo/providers', { key })).json.find((one) => one.id === 'rank_math');
       assert.deepEqual([row.active, row.write, row.problem !== ''], [true, false, true]);
       await e2e.option('rank_math_registration_skip', true);

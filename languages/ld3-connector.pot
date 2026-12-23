@@ -1,0 +1,970 @@
+# LD3 Connector
+msgid ""
+msgstr ""
+"Project-Id-Version: LD3 Connector\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/Admin/Dashboard_Widget.php
+msgid "Connected with %s."
+msgstr ""
+
+#: src/Admin/Dashboard_Widget.php src/Support/Activity.php
+msgid "Connected to LD3"
+msgstr ""
+
+#: src/Admin/Dashboard_Widget.php
+msgid "%d article is in progress."
+msgid_plural "%d articles are in progress."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Dashboard_Widget.php src/Admin/Texts.php
+msgid "LD3 can publish here"
+msgstr ""
+
+#: src/Admin/Dashboard_Widget.php src/Ld3/Client.php src/Ld3/Control.php
+msgid "This website is not linked with LD3."
+msgstr ""
+
+#: src/Admin/Dashboard_Widget.php src/Admin/Texts.php
+msgid "New article"
+msgstr ""
+
+#: src/Admin/Dashboard_Widget.php src/Admin/Texts.php
+msgid "Connect with LD3"
+msgstr ""
+
+#: src/Admin/Page.php src/Support/Diagnostics.php
+msgid "LD3"
+msgstr ""
+
+#: src/Admin/Page.php
+msgid "Open"
+msgstr ""
+
+#: src/Admin/Page.php src/Admin/Texts.php
+msgid "Loading…"
+msgstr ""
+
+#: src/Admin/Post_Panel.php
+msgid "This post was delivered by LD3. If LD3 sends a correction, it replaces the text here. Please change the text in LD3 if you want to keep your changes."
+msgstr ""
+
+#: src/Admin/Post_Panel.php src/Admin/Texts.php
+msgid "Open LD3"
+msgstr ""
+
+#: src/Admin/Site_Health.php
+msgid "Open LD3 Connector"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connect this website to LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Address of your LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "The address you open in the browser to use LD3."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "You approve the connection in LD3 and then come back here. No password to copy."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Not possible yet"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connect with an access key"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "For an LD3 without the one-click connection. LD3 can publish here, but you cannot control LD3 from WordPress."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Create access key"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Create a new access key?"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "The current connection stops working at once. LD3 cannot publish here until you have entered the new key there."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "In LD3, open \"Channels\", choose WordPress and enter these three values:"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Website address"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "User name"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Application password"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "The key is shown only now. If you lose it, simply create a new one."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Copy"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Copied"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Done. This website is connected to LD3."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "You did not approve the connection. Nothing was changed."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "The connection was not completed. Please try again."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connected"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connected with"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Approved by"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Last access by LD3:"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 has not used the key yet."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connect with one click to start articles and change LD3 settings from here as well."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "The stored access to LD3 can no longer be read. Please connect again."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connect again"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Disconnect"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Disconnect from LD3?"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 can no longer publish here. Your posts stay as they are."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Disconnected here. LD3 could not be told, so please remove the website there as well."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Disconnected."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Cancel"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Try again"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Refresh"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Save"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Saved."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "That did not work."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Overview"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Publishing"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Autopilot"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Plugins"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connection"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Please sign in to LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 works on your behalf while you are signed in there. Sign in, then refresh this page."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Sign in to LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "What should the article be about?"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Sources (optional)"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Web pages LD3 should read first, one per line."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Project"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Start article"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 is working on it. You review and release the article in LD3."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Open the article in LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "There is no project in LD3 yet. Create one there first."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "In progress in LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 is not working on an article right now."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 could not provide this right now."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Waiting to start"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "In progress"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Waiting for you"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Failed"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Finished"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Cancelled"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Finding the topic"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Research"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Writing"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Review"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Picture"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Release"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Upkeep"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "From LD3 on this website"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 has not delivered a post here yet."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Edit"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "View"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "How LD3 publishes here"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "When an article is released in LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Create a draft; somebody publishes it in WordPress"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Put it on the website directly"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Status of new posts"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Published"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Pending review"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Private"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Draft"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Category, if LD3 has not chosen one"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "None"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "With the autopilot, LD3 starts articles for a project by itself. Theme, number and times are set in LD3."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Not set up yet. Set the theme and times in LD3 first."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Up to %d a day"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Publishes by itself"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Paused by LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Only an owner or administrator in LD3 can change this."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Set up in LD3"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Plugins LD3 can work with"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 uses these plugins through their own functions. Switch off what LD3 should leave alone."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Not installed"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Connection check"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "What happened"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Nothing yet."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "End connection"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "OK"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Note"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Problem"
+msgstr ""
+
+#: src/Auth/Authenticator.php
+msgid "The LD3 key cannot be used for this route."
+msgstr ""
+
+#: src/Auth/Authenticator.php
+msgid "The LD3 key cannot delete content."
+msgstr ""
+
+#: src/Auth/Authenticator.php
+msgid "The LD3 key cannot change these settings."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "LD3 puts its text into the editor widget of your layout and leaves everything else untouched."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The LD3 marker is invalid."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "More than one post carries this LD3 marker."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not edit this post."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "SiteOrigin Page Builder and the SiteOrigin Widgets Bundle must both be active."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "SiteOrigin could not build the page from this layout."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "A title and a text are required."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "This status is not supported."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not publish posts."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not assign categories or tags."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The connected user may not use this picture."
+msgstr ""
+
+#: src/Bridge/Builder/Site_Origin.php
+msgid "The existing layout is damaged and was not changed."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "LD3 creates and updates events with date, place, organizer, price and picture."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "What the connected user may do with events"
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "Find the event of an LD3 article"
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "Create or update an event"
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar is not active on this website."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The package and version numbers are invalid."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "More than one event belongs to this LD3 article. Please remove the extra one first."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event of this article exists, but the connected user may not edit it."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event must be a JSON object."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar did not create the event."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "This event does not belong to this LD3 article."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar did not save the event."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event was saved, but not with the requested time zone. Please read it before trying again."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event was saved, but its categories were not."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event needs a title."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The status must be draft, pending or publish."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not publish events."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The time zone is unknown."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event needs a valid start and end."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event must end after it starts."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event address must start with https://."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The price must be a number."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The picture is not in the media library."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The place or organizer does not exist."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "A place or organizer needs a name."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "More than one place or organizer has this name. Please remove the duplicates first."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not use this place or organizer."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not create places or organizers."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The website of a place or organizer must start with https://."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The Events Calendar did not create the place or organizer."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not assign event categories."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event category does not exist."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event category \"%s\" must exist exactly once."
+msgstr ""
+
+#: src/Bridge/Registry.php src/Rest/Admin_Routes.php
+msgid "This bridge is not available on this website."
+msgstr ""
+
+#: src/Bridge/Registry.php
+msgid "This bridge does not have this action."
+msgstr ""
+
+#: src/Bridge/Registry.php
+msgid "The connected WordPress user may not do this."
+msgstr ""
+
+#: src/Bridge/Registry.php
+msgid "The plugin behind this bridge reported an error."
+msgstr ""
+
+#: src/Bridge/Registry.php
+msgid "Unknown arguments."
+msgstr ""
+
+#: src/Bridge/Registry.php
+msgid "A required argument is missing."
+msgstr ""
+
+#: src/Bridge/Seo/Aioseo.php
+msgid "This version of All in One SEO is too old. Please update it to 4.9.8 or later."
+msgstr ""
+
+#: src/Bridge/Seo/Aioseo.php
+msgid "All in One SEO cannot be reached for this content type."
+msgstr ""
+
+#: src/Bridge/Seo/Rank_Math.php
+msgid "Rank Math shows nothing to visitors until its setup assistant is finished or skipped."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "SEO"
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "LD3 fills in the title, description, focus keyword and social texts in your SEO plugin."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "More than one SEO plugin is active. LD3 writes nothing until only one is left."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "Read the SEO data of a post"
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "Write the SEO data of a post"
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "Please provide at least one SEO field."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php src/Support/Diagnostics.php
+msgid "The connected WordPress user may not change SEO data."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The active SEO plugin does not have every requested field."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The SEO plugin did not keep a value. Please read the SEO data before trying again."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "SEO values must be text."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "This value is not one of the allowed choices."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The canonical address must be a valid web address."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "The requested SEO plugin is not active."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "No supported SEO plugin is active."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "More than one SEO plugin is active. Please keep only one."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Bridge.php
+msgid "This post does not exist."
+msgstr ""
+
+#: src/Bridge/Seo/Seo_Framework.php
+msgid "This version of The SEO Framework is too old. Please update it to 5.0 or later."
+msgstr ""
+
+#: src/Bridge/Seo/Yoast.php
+msgid "Yoast SEO saved the data but could not update its index."
+msgstr ""
+
+#: src/Connect/Handshake.php
+msgid "Please enter the address of your LD3, starting with https://."
+msgstr ""
+
+#: src/Connect/Handshake.php
+msgid "This connection attempt is unknown, has expired or was already used. Please start again in WordPress."
+msgstr ""
+
+#: src/Connect/Handshake.php
+msgid "The person who started this connection may no longer connect this website."
+msgstr ""
+
+#: src/Connect/Handshake.php
+msgid "There is no open connection attempt."
+msgstr ""
+
+#: src/Connect/Handshake.php
+msgid "The link token has an unknown format."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "This LD3 does not offer the one-click connection yet. You can connect with an access key instead."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "The stored LD3 access can no longer be read, probably because the security keys in wp-config.php were changed. Please connect again."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "LD3 cannot be reached at this address. Please check the address and try again."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "LD3 no longer accepts this website. Please connect again."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "The connection was removed in LD3. Please connect again."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "Please sign in to LD3 once. LD3 only works for you while you are signed in there."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "Only an owner or administrator of the company in LD3 may do this."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "The person who connected this website may not do this in LD3."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "This project has no writing guide yet. Please create it in LD3 first."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "LD3 could not read the categories of this website. Please try again."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "The autopilot of this project has not been set up yet. Please set it up in LD3 first."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "LD3 did not accept this input."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "This LD3 does not support this function yet."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "LD3 is not available right now. Please try again in a moment."
+msgstr ""
+
+#: src/Ld3/Client.php
+msgid "LD3 refused the request."
+msgstr ""
+
+#: src/Rest/Admin_Routes.php
+msgid "\"%s\" is not a public web address with https://."
+msgstr ""
+
+#: src/Rest/Admin_Routes.php
+msgid "LD3 reads at most 10 sources per article."
+msgstr ""
+
+#: src/Rest/Admin_Routes.php
+msgid "on"
+msgstr ""
+
+#: src/Rest/Admin_Routes.php
+msgid "off"
+msgstr ""
+
+#: src/Rest/Content_Routes.php
+msgid "The package number is invalid."
+msgstr ""
+
+#: src/Rest/Content_Routes.php
+msgid "More than one post belongs to this LD3 article. Please remove the extra one first."
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Connection started"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Access key created"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Disconnected"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Disconnected by LD3"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Bridge switched on"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Bridge switched off"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Article started in LD3"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Publishing settings changed"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Autopilot changed"
+msgstr ""
+
+#: src/Support/Delivery_Meta.php
+msgid "(no title)"
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "Address of this website"
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "This website only runs on your computer. LD3 cannot reach it there."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "LD3 only connects to websites with https. Please switch this website to https first."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "Sign-in header"
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "This website could not call itself, so this could not be checked. A firewall or security plugin may block the REST API."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "The web server passes the sign-in on."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "The web server removes the \"Authorization\" header, so LD3 cannot sign in. Please ask your host to pass it on to PHP."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "LD3 answers and accepts this website."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "LD3 can be reached and is ready to connect."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "SEO plugin"
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "The SEO bridge is switched off. LD3 cannot fill in titles and descriptions."
+msgstr ""
+
+#: src/Support/Diagnostics.php
+msgid "No supported SEO plugin is active. LD3 needs one to publish articles with SEO texts: Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework."
+msgstr ""

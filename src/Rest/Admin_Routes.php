@@ -102,7 +102,8 @@ final class Admin_Routes {
 				$sources = array();
 				foreach ( (array) preg_split( '/[\s,]+/', (string) $request['sources'], -1, PREG_SPLIT_NO_EMPTY ) as $address ) {
 					$clean = esc_url_raw( $address, array( 'https' ) );
-					if ( '' === $clean || ! wp_http_validate_url( $clean ) ) {
+					// `esc_url_raw()` adds a scheme of its own, so the typed text has to carry it.
+					if ( 0 !== stripos( $address, 'https://' ) || '' === $clean || ! wp_http_validate_url( $clean ) ) {
 						/* translators: %s: what the person typed */
 						return new \WP_Error( 'ld3_source_invalid', sprintf( __( '"%s" is not a public web address with https://.', 'ld3-connector' ), sanitize_text_field( $address ) ), array( 'status' => 400 ) );
 					}

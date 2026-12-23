@@ -13,50 +13,34 @@ jobs:
     name: Build plugin zip and publish release
     runs-on: self-hosted
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: '8.4'
           coverage: none
 
-      - name: PHP lint
+      - name: The tag names the version of the plugin
+        shell: bash
         run: |
           set -euo pipefail
-          find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "^ \* Version: *${VERSION}$" ld3-wordpress.php
+          grep -q "'LD3_CONNECTOR_VERSION', '${VERSION}'" ld3-wordpress.php
+          grep -q "^Stable tag: ${VERSION}$" readme.txt
+          php tools/translations.php --check
 
       - name: Build plugin zip
         id: build
+        shell: bash
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
-          SLUG="ld3-wordpress"
-          OUTDIR="dist"
-          mkdir -p "$OUTDIR/$SLUG"
-          rsync -a --delete \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='dist' \
-            --exclude='node_modules' \
-            --exclude='tests' \
-            --exclude='.DS_Store' \
-            --exclude='*.zip' \
-            ./ "$OUTDIR/$SLUG/"
-          (cd "$OUTDIR" && zip -r "${SLUG}-${TAG}.zip" "$SLUG")
-          echo "zip=$OUTDIR/${SLUG}-${TAG}.zip" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Detect prerelease
-        id: prerelease
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if echo "$TAG" | grep -Eqi '(alpha|beta|rc|pre|dev)'; then
-            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
-          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          # Only what is committed, without what .gitattributes marks as export-ignore. The folder name must stay
+          # `ld3-wordpress`: WordPress recognises an update by it.
+          git archive --format=zip --prefix=ld3-wordpress/ -o "dist/ld3-wordpress-${VERSION}.zip" HEAD
+          echo "zip=dist/ld3-wordpress-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$([[ "$VERSION" =~ (alpha|beta|rc|pre|dev) ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -64,6 +48,5 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: LD3 Connector ${{ github.ref_name }}
           generate_release_notes: true
-          prerelease: ${{ steps.prerelease.outputs.is_prerelease }}
-          files: |
-            ${{ steps.build.outputs.zip }}
+          prerelease: ${{ steps.build.outputs.prerelease }}
+          files: ${{ steps.build.outputs.zip }}

@@ -22,7 +22,7 @@ const blueprint = {
   steps: [
     ...(local ? [] : slugs.map((slug) => ({ step: 'installPlugin', pluginData: { resource: 'wordpress.org/plugins', slug }, options: { activate: false } }))),
     { step: 'activatePlugin', pluginPath: 'ld3-wordpress/ld3-wordpress.php' },
-    { step: 'runPHP', code: "<?php require '/wordpress/wp-load.php'; update_option('permalink_structure','/%postname%/'); update_option('blogname','Müller & Söhne'); flush_rewrite_rules();" },
+    { step: 'runPHP', code: "<?php require '/wordpress/wp-load.php'; update_option('blogname','Müller & Söhne'); $GLOBALS['wp_rewrite']->set_permalink_structure('/%postname%/'); flush_rewrite_rules();" },
   ],
 };
 const file = join(mkdtempSync(join(tmpdir(), 'ld3-e2e-')), 'blueprint.json');

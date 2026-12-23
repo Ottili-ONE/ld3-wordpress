@@ -115,16 +115,15 @@ final class Diagnostics {
 		if ( ! $this->bridges->is_enabled( 'seo' ) ) {
 			return $this->row( 'seo', $label, 'warning', __( 'The SEO bridge is switched off. LD3 cannot fill in titles and descriptions.', 'ld3-connector' ) );
 		}
-		$state = $bridge->rest_capabilities();
-		switch ( $state['code'] ) {
-			case null:
-				return $this->row( 'seo', $label, 'ok', $bridge->version() );
-			case 'seo_plugin_conflict':
-				return $this->row( 'seo', $label, 'error', __( 'More than one SEO plugin is active. Please keep only one.', 'ld3-connector' ) );
-			case 'seo_plugin_not_found':
-				return $this->row( 'seo', $label, 'warning', __( 'No supported SEO plugin is active. LD3 needs one to publish articles with SEO texts: Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework.', 'ld3-connector' ) );
+		if ( ! $bridge->is_active() ) {
+			return $this->row( 'seo', $label, 'warning', __( 'No supported SEO plugin is active. LD3 needs one to publish articles with SEO texts: Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework.', 'ld3-connector' ) );
 		}
-		return $this->row( 'seo', $label, 'warning', __( 'The connected WordPress user may not change SEO data, or the SEO plugin is too old.', 'ld3-connector' ) );
+		if ( '' !== $bridge->problem() ) {
+			return $this->row( 'seo', $label, 'error', $bridge->problem() );
+		}
+		return null === $bridge->rest_capabilities()['code']
+			? $this->row( 'seo', $label, 'ok', $bridge->version() )
+			: $this->row( 'seo', $label, 'warning', __( 'The connected WordPress user may not change SEO data.', 'ld3-connector' ) );
 	}
 
 	private function row( string $id, string $label, string $state, string $text ): array {
