@@ -81,6 +81,9 @@ foreach ( array_keys( $claim_options ) as $option ) {
 	delete_option( $option );
 }
 delete_transient( 'ld3_connector_new_token' );
+if ( function_exists( 'delete_post_meta_by_key' ) ) {
+	delete_post_meta_by_key( '_ld3_answers' );
+}
 if ( function_exists( 'wp_clear_scheduled_hook' ) ) {
 	wp_clear_scheduled_hook( 'ld3_connector_cleanup_claim' );
 }

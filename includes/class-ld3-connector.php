@@ -44,6 +44,10 @@ class LD3_Connector {
 			$events_calendar_api = new LD3_Events_Calendar_API();
 			$events_calendar_api->register_integration_hooks();
 		}
+		if ( class_exists( 'LD3_Answer_Engines' ) ) {
+			$answer_engines = new LD3_Answer_Engines();
+			$answer_engines->register_integration_hooks();
+		}
 	}
 
 	public function load_textdomain() {
