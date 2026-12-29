@@ -66,6 +66,8 @@ jobs:
           node-version: '24'
       - run: node --check ../../assets/admin.js
       - run: node --check server.mjs
+      - name: Syntax-check every end-to-end test
+        run: for file in *.test.mjs; do node --check "$file"; done
       - run: npm install --no-audit --no-fund
       - name: Test against a real WordPress
         run: |
