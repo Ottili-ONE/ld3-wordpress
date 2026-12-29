@@ -80,7 +80,7 @@
 			event.preventDefault();
 			action.run( function () {
 				return api( 'POST', '/connect', { origin: origin[ 0 ] } ).then( function ( answer ) {
-					var progress = props.onboarding ? api( 'POST', '/onboarding/progress', { step: 2 } ) : Promise.resolve();
+					var progress = props.onboarding ? api( 'POST', '/onboarding/progress', { step: 2 } ).catch( function () { return null; } ) : Promise.resolve();
 					return progress.then( function () {
 						window.location.assign( answer.url );
 						// Stay busy until the browser has left.
