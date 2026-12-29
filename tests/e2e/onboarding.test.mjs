@@ -33,7 +33,7 @@ test('onboarding progress is persisted per administrator and cannot finish witho
 
   const refused = await admin.call('POST', '/ld3/v1/admin/onboarding/complete');
   assert.equal(refused.status, 409);
-  assert.equal(refused.json.code, 'ld3_not_linked');
+  assert.equal(refused.json.code, 'ld3_onboarding_connection_required');
 
   const issued = await admin.call('POST', '/ld3/v1/admin/key');
   assert.equal(issued.status, 200, issued.text);
