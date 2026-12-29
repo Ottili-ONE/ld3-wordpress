@@ -62,7 +62,8 @@ final class Page {
 
 	/** Reminds administrators to finish first-run setup until the server records completion. */
 	public function onboarding_notice(): void {
-		if ( ! current_user_can( Plugin::capability() ) ) {
+		global $pagenow;
+		if ( 'index.php' !== $pagenow || ! current_user_can( Plugin::capability() ) ) {
 			return;
 		}
 		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
