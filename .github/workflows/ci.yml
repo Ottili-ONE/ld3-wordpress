@@ -14,24 +14,52 @@ concurrency:
 
 jobs:
   php-lint:
-    name: PHP syntax
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: PHP ${{ matrix.php-version }} syntax and connector tests
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        php-version: ['7.4', '8.2']
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up PHP
+      - name: Set up PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: ${{ matrix.php-version }}
           coverage: none
+        env:
+          runner: self-hosted
 
-      - name: Lint all PHP files
+      - name: Verify the selected PHP runtime
         shell: bash
         run: |
           set -euo pipefail
-          find . -type f -name '*.php' -not -path './vendor/*' -print0 |
-            xargs -0 -r -n1 php -l
+          ACTUAL_PHP="$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')"
+          if [[ "$ACTUAL_PHP" != "${{ matrix.php-version }}" ]]; then
+            echo "Expected PHP ${{ matrix.php-version }}, found $ACTUAL_PHP." >&2
+            exit 1
+          fi
+          php -v
 
-      - name: Check patch whitespace
-        run: git diff --check
+      - name: Lint PHP and run connector behavior suites
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+          done < <(find . -type f -name '*.php' -not -path './vendor/*' -print0)
+
+          php tests/api-client.test.php
+          php tests/connector-auth.test.php
+          php tests/connect-flow.test.php
+          php tests/events-calendar-api.test.php
+          php tests/siteorigin-publishing.test.php
+          php tests/seo-integration.test.php
+          php tests/wordpress-api.test.php
+          php tests/answer-engines.test.php
+          php tests/uninstall.test.php
+          git diff --check
