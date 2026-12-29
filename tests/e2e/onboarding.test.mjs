@@ -20,7 +20,7 @@ test('onboarding progress is persisted per administrator and cannot finish witho
   assert.equal(initial.status, 200, initial.text);
   assert.deepEqual(initial.json.onboarding, { step: 0, completed: false, completed_at: null });
 
-  const dashboardBefore = await admin.page('/wp-admin/');
+  const dashboardBefore = await admin.page('/wp-admin/index.php');
   assert.equal(dashboardBefore.status, 200, dashboardBefore.text.slice(0, 500));
   assert.match(dashboardBefore.text, /Connect this website to LD3/, 'the admin dashboard points new users to setup');
 
@@ -62,7 +62,7 @@ test('onboarding progress is persisted per administrator and cannot finish witho
   assert.equal(completed.json.onboarding.completed, true);
   assert.ok(completed.json.onboarding.completed_at > 0);
 
-  const dashboardAfter = await admin.page('/wp-admin/');
+  const dashboardAfter = await admin.page('/wp-admin/index.php');
   assert.doesNotMatch(dashboardAfter.text, /Connect this website to LD3/, 'the setup reminder disappears when setup is complete');
 
   const ignored = await admin.call('POST', '/ld3/v1/admin/onboarding/progress', { body: { step: 1 } });
