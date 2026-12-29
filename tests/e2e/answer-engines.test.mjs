@@ -31,7 +31,7 @@ test('LD3 answer data is stored, verified and rendered as structured data', asyn
   assert.deepEqual([saved.json.verified, saved.json.faq, saved.json.sources], [true, 1, 1]);
 
   const html = await visit(post.json.link);
-  const match = html.match(/<script[^>]*class="ld3-answers"[^>]*>([\\s\\S]*?)<\\/script>/);
+  const match = html.match(/<script[^>]*class="ld3-answers"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(match, 'answer-engine JSON-LD is present in the page head');
   const graph = JSON.parse(match[1]);
   assert.equal(graph['@graph'][0]['@type'], 'NewsArticle');
