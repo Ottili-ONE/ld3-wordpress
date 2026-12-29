@@ -1,7 +1,9 @@
 <?php
 namespace Ottili\LD3\Connector\Admin;
 
+use Ottili\LD3\Connector\Auth\Site_Key;
 use Ottili\LD3\Connector\Connect\Handshake;
+use Ottili\LD3\Connector\Connect\Link;
 use Ottili\LD3\Connector\Plugin;
 use Ottili\LD3\Connector\Support\Settings;
 
@@ -16,12 +18,18 @@ final class Page {
 	private $settings;
 	/** @var Handshake */
 	private $handshake;
+	/** @var Site_Key */
+	private $keys;
+	/** @var Link */
+	private $link;
 	/** @var string */
 	private $hook = '';
 
-	public function __construct( Settings $settings, Handshake $handshake ) {
+	public function __construct( Settings $settings, Handshake $handshake, Site_Key $keys, Link $link ) {
 		$this->settings  = $settings;
 		$this->handshake = $handshake;
+		$this->keys      = $keys;
+		$this->link      = $link;
 	}
 
 	public function register(): void {
@@ -71,13 +79,17 @@ final class Page {
 			return;
 		}
 
-		$response = rest_do_request( new \WP_REST_Request( 'GET', '/ld3/v1/admin/state' ) );
-		if ( $response->is_error() ) {
-			return;
-		}
-		$state = rest_get_server()->response_to_data( $response, false );
-		if ( ! isset( $state['onboarding'] ) || ! empty( $state['onboarding']['completed'] ) ) {
-			return;
+		$saved = get_user_option( 'ld3_connector_onboarding', get_current_user_id() );
+		if ( is_array( $saved ) ) {
+			if ( ! empty( $saved['completed'] ) ) {
+				return;
+			}
+		} else {
+			$link = $this->link->describe();
+			$key  = $this->keys->describe();
+			if ( ( is_array( $link ) && ! empty( $link['readable'] ) ) || ( is_array( $key ) && ! empty( $key['last_used_at'] ) ) ) {
+				return;
+			}
 		}
 
 		echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Connect this website to LD3', 'ld3-connector' ) . '</strong> ';
