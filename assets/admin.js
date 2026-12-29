@@ -80,9 +80,12 @@
 			event.preventDefault();
 			action.run( function () {
 				return api( 'POST', '/connect', { origin: origin[ 0 ] } ).then( function ( answer ) {
-					window.location.assign( answer.url );
-					// Stay busy until the browser has left.
-					return new Promise( function () {} );
+					var progress = props.onboarding ? api( 'POST', '/onboarding/progress', { step: 2 } ) : Promise.resolve();
+					return progress.then( function () {
+						window.location.assign( answer.url );
+						// Stay busy until the browser has left.
+						return new Promise( function () {} );
+					} );
 				} );
 			} );
 		}
@@ -389,6 +392,239 @@
 		);
 	}
 
+
+	/* ---- first-run onboarding ---- */
+
+	var ONBOARDING_COPY = {
+		en: {
+			eyebrow: 'FIRST-TIME SETUP · 5 STEPS',
+			heading: 'Get your website ready for LD3',
+			intro: 'We will connect your website, choose safe publishing defaults, check integrations and verify that everything is ready.',
+			step0: 'Website',
+			step1: 'Connect',
+			step2: 'Publishing',
+			step3: 'Integrations',
+			step4: 'Check',
+			siteTitle: 'Prepare your website',
+			siteText: 'LD3 needs to reach this website over HTTPS. The connection check also verifies that your server passes the sign-in header to WordPress.',
+			siteAddress: 'WordPress website',
+			connectText: 'Connect with your LD3 account. You will approve this website in LD3 and return here automatically.',
+			connectedText: 'This website is already connected to LD3. Continue to choose how content should arrive in WordPress.',
+			manualTitle: 'Connect with an access key instead',
+			manualText: 'Use this option only when your LD3 instance does not offer one-click connection. It enables publishing to WordPress, but does not enable LD3 controls from here.',
+			manualReady: 'An access key is already active for this website. You can continue to the remaining setup steps.',
+			publishingTitle: 'Choose publishing defaults',
+			publishingText: 'Start with drafts so that nothing goes live before you review it. You can change these settings later.',
+			publishingManual: 'This website uses the access-key connection. Publishing preferences are managed in LD3 because this connection does not allow WordPress to control LD3.',
+			publishingUnavailable: 'LD3 did not provide publishing settings. You can continue and change them later from the Publishing tab.',
+			integrationsTitle: 'Choose your integrations',
+			integrationsText: 'Enable the integrations that LD3 should use. Only active and compatible WordPress plugins can be enabled.',
+			verifyTitle: 'Verify your setup',
+			verifyText: 'Run the checks once more. Warnings are shown with a suggested action; you can finish setup and fix non-blocking items later.',
+			continue: 'Continue',
+			back: 'Back',
+			finish: 'Finish setup',
+			working: 'Checking…',
+			finished: 'Setup complete. Your LD3 workspace is ready to use from WordPress.',
+			openLd3: 'Open LD3',
+			retry: 'Try again',
+			continueAnyway: 'Continue anyway',
+			failed: 'Could not save your onboarding progress. Please reload this page and try again.',
+			connected: 'Connected successfully',
+			connectionMissing: 'Connect this website before continuing.',
+			siteWarning: 'This website currently has a configuration issue. The final checks will explain what needs attention.',
+			verifyLoading: 'Running the connection and compatibility checks…',
+			verifyNone: 'No checks were returned.',
+			copyHint: 'Copy the values above into LD3 under Channels → WordPress. Once LD3 uses the key, you can continue.',
+			stepLabel: 'Setup progress'
+		},
+		de: {
+			eyebrow: 'ERSTEINRICHTUNG · 5 SCHRITTE',
+			heading: 'Deine Website für LD3 einrichten',
+			intro: 'Wir verbinden deine Website, legen sichere Veröffentlichungsstandards fest, prüfen Integrationen und testen die Einrichtung.',
+			step0: 'Website',
+			step1: 'Verbinden',
+			step2: 'Veröffentlichung',
+			step3: 'Integrationen',
+			step4: 'Prüfen',
+			siteTitle: 'Website vorbereiten',
+			siteText: 'LD3 muss diese Website über HTTPS erreichen können. Der Verbindungstest prüft außerdem, ob dein Server den Anmelde-Header an WordPress weitergibt.',
+			siteAddress: 'WordPress-Website',
+			connectText: 'Verbinde dich mit deinem LD3-Konto. Du bestätigst die Website in LD3 und wirst anschließend automatisch hierher zurückgeleitet.',
+			connectedText: 'Diese Website ist bereits mit LD3 verbunden. Lege als Nächstes fest, wie Inhalte in WordPress ankommen sollen.',
+			manualTitle: 'Stattdessen mit einem Zugriffsschlüssel verbinden',
+			manualText: 'Nutze diese Möglichkeit nur, wenn deine LD3-Instanz keine Ein-Klick-Verbindung anbietet. Damit kann LD3 in WordPress veröffentlichen, aber nicht von hier aus gesteuert werden.',
+			manualReady: 'Für diese Website ist bereits ein Zugriffsschlüssel aktiv. Du kannst mit den weiteren Einrichtungsschritten fortfahren.',
+			publishingTitle: 'Veröffentlichungsstandards festlegen',
+			publishingText: 'Beginne mit Entwürfen, damit nichts ohne deine Prüfung online geht. Du kannst diese Einstellungen später jederzeit ändern.',
+			publishingManual: 'Diese Website nutzt die Verbindung per Zugriffsschlüssel. Die Veröffentlichungseinstellungen verwaltest du in LD3, da diese Verbindungsart keine LD3-Steuerung aus WordPress erlaubt.',
+			publishingUnavailable: 'LD3 hat keine Veröffentlichungseinstellungen bereitgestellt. Du kannst fortfahren und sie später im Tab „Veröffentlichung“ ändern.',
+			integrationsTitle: 'Integrationen auswählen',
+			integrationsText: 'Aktiviere die Integrationen, die LD3 verwenden soll. Aktivierbar sind nur installierte und kompatible WordPress-Plugins.',
+			verifyTitle: 'Einrichtung überprüfen',
+			verifyText: 'Führe die Prüfungen noch einmal aus. Warnungen enthalten einen Hinweis zur Behebung. Nicht blockierende Punkte kannst du auch nach Abschluss korrigieren.',
+			continue: 'Weiter',
+			back: 'Zurück',
+			finish: 'Einrichtung abschließen',
+			working: 'Prüfe…',
+			finished: 'Einrichtung abgeschlossen. Dein LD3-Arbeitsbereich ist jetzt in WordPress einsatzbereit.',
+			openLd3: 'LD3 öffnen',
+			retry: 'Erneut versuchen',
+			continueAnyway: 'Trotzdem fortfahren',
+			failed: 'Der Einrichtungsfortschritt konnte nicht gespeichert werden. Lade die Seite neu und versuche es erneut.',
+			connected: 'Erfolgreich verbunden',
+			connectionMissing: 'Verbinde diese Website, bevor du fortfährst.',
+			siteWarning: 'Diese Website hat derzeit ein Konfigurationsproblem. Die Abschlussprüfung zeigt dir, was zu tun ist.',
+			verifyLoading: 'Verbindungs- und Kompatibilitätsprüfungen laufen…',
+			verifyNone: 'Es wurden keine Prüfungen zurückgegeben.',
+			copyHint: 'Kopiere die Werte oben in LD3 unter Channels → WordPress. Sobald LD3 den Schlüssel verwendet, kannst du fortfahren.',
+			stepLabel: 'Einrichtungsfortschritt'
+		}
+	};
+
+	function onboardingText( key ) {
+		var language = boot.locale && boot.locale.toLowerCase().indexOf( 'de' ) === 0 ? 'de' : 'en';
+		return ONBOARDING_COPY[ language ][ key ] || ONBOARDING_COPY.en[ key ] || key;
+	}
+
+	function SetupChecks() {
+		var data = useState( null );
+		var action = useAction();
+		var load = useCallback( function () {
+			action.run( function () { return api( 'GET', '/diagnostics' ); } ).then( function ( answer ) {
+				if ( answer ) { data[ 1 ]( answer ); }
+			} );
+		}, [] );
+		useEffect( load, [] );
+		return el( Card, {
+			title: onboardingText( 'verifyTitle' ),
+			aside: el( C.Button, { variant: 'tertiary', onClick: load, isBusy: action.busy, disabled: action.busy }, t( 'refresh' ) )
+		},
+			el( 'p', null, onboardingText( 'verifyText' ) ),
+			el( Message, { text: action.error } ),
+			! data[ 0 ] && ! action.error ? el( 'p', { className: 'ld3-loading', role: 'status' }, el( C.Spinner ), ' ', onboardingText( 'verifyLoading' ) ) : null,
+			data[ 0 ] && data[ 0 ].checks && data[ 0 ].checks.length ? el( 'ul', { className: 'ld3-list' }, data[ 0 ].checks.map( function ( check ) {
+				return el( 'li', { key: check.id },
+					el( 'div', { className: 'ld3-list__main' }, el( 'strong', null, check.label ), el( 'span', null, check.text ) ),
+					el( Badge, { tone: CHECK_TONE[ check.state ] || 'info' }, t( 'check.' + check.state ) )
+				);
+			} ) ) : data[ 0 ] ? el( 'p', { className: 'ld3-muted' }, onboardingText( 'verifyNone' ) ) : null
+		);
+	}
+
+	function OnboardingPublishing( props ) {
+		if ( ! props.state.link ) {
+			return el( Card, { title: onboardingText( 'publishingTitle' ) },
+				el( 'p', null, onboardingText( 'publishingManual' ) ),
+				el( 'p', { className: 'ld3-muted' }, onboardingText( 'publishingUnavailable' ) )
+			);
+		}
+		if ( ! props.state.link.readable ) {
+			return el( Card, { title: onboardingText( 'publishingTitle' ) },
+				el( Message, { text: t( 'status.unreadable' ) } ),
+				el( C.Button, { variant: 'secondary', href: props.state.link.origin, target: '_blank', rel: 'noopener' }, onboardingText( 'openLd3' ) )
+			);
+		}
+		if ( props.live.error ) {
+			return el( Card, { title: onboardingText( 'publishingTitle' ) },
+				el( Message, { text: props.live.error } ),
+				el( 'div', { className: 'ld3-actions' },
+					el( C.Button, { variant: 'secondary', onClick: props.live.refresh, isBusy: props.live.busy, disabled: props.live.busy }, onboardingText( 'retry' ) ),
+					el( C.Button, { variant: 'tertiary', onClick: props.onContinue, disabled: props.live.busy }, onboardingText( 'continueAnyway' ) )
+				)
+			);
+		}
+		if ( ! props.live.data ) {
+			return el( Card, { title: onboardingText( 'publishingTitle' ) },
+				el( 'p', { className: 'ld3-loading', role: 'status' }, el( C.Spinner ), ' ', t( 'loading' ) )
+			);
+		}
+		if ( props.live.data.state === 'sign_in_required' ) {
+			return el( Card, { title: onboardingText( 'publishingTitle' ) },
+				el( SignIn, { overview: props.live.data, onRefresh: props.live.refresh, busy: props.live.busy } ),
+				el( C.Button, { variant: 'tertiary', onClick: props.onContinue }, onboardingText( 'continueAnyway' ) )
+			);
+		}
+		if ( props.live.data.connection ) {
+			return el( 'div', null,
+				el( 'p', null, onboardingText( 'publishingText' ) ),
+				el( PublishingForm, { key: JSON.stringify( props.live.data.connection ), connection: props.live.data.connection, onSaved: props.onContinue } )
+			);
+		}
+		return el( Card, { title: onboardingText( 'publishingTitle' ) },
+			el( 'p', null, onboardingText( 'publishingUnavailable' ) ),
+			el( C.Button, { variant: 'secondary', href: props.live.data.ld3_url || props.state.link.origin, target: '_blank', rel: 'noopener' }, onboardingText( 'openLd3' ) )
+		);
+	}
+
+	function Onboarding( props ) {
+		var action = useAction();
+		var steps = [ 'step0', 'step1', 'step2', 'step3', 'step4' ];
+		var current = Math.max( 0, Math.min( 4, props.step ) );
+		var canContinue = current !== 1 || Boolean( props.state.link || props.state.key || props.issued );
+		function finish() {
+			action.run( function () { return api( 'POST', '/onboarding/complete' ); }, onboardingText( 'finished' ) ).then( function ( answer ) {
+				if ( answer ) { props.onCompleted( answer.onboarding ); }
+			} );
+		}
+		var body;
+		if ( current === 0 ) {
+			body = el( Card, { title: onboardingText( 'siteTitle' ) },
+				el( 'p', null, onboardingText( 'siteText' ) ),
+				el( 'div', { className: 'ld3-onboarding__site' }, el( 'strong', null, onboardingText( 'siteAddress' ) ), el( 'a', { href: props.state.site_url, target: '_blank', rel: 'noopener' }, props.state.site_url ) ),
+				props.state.address ? el( Message, { status: 'warning', text: props.state.address } ) : null
+			);
+		} else if ( current === 1 ) {
+			body = el( 'div', { className: 'ld3-column' },
+				el( Card, { title: t( 'connect.title' ) },
+					el( 'p', null, onboardingText( 'connectText' ) ),
+					props.state.link ? el( Message, { status: 'success', text: onboardingText( 'connected' ) } ) : null,
+					! props.state.link ? el( ConnectButton, { state: props.state, onboarding: true } ) : null
+				),
+				! props.state.link ? el( Card, { title: onboardingText( 'manualTitle' ) },
+					el( 'p', null, onboardingText( 'manualText' ) ),
+					props.issued ? el( KeySetup, { state: props.state, issued: props.issued, onIssued: props.onIssued } )
+						: props.state.key ? el( 'p', { className: 'ld3-muted' }, onboardingText( 'manualReady' ) )
+							: el( KeySetup, { state: props.state, issued: null, onIssued: props.onIssued } ),
+					props.issued ? el( 'p', { className: 'ld3-muted' }, onboardingText( 'copyHint' ) ) : null
+				) : null
+			);
+		} else if ( current === 2 ) {
+			body = el( OnboardingPublishing, { state: props.state, live: props.live, onContinue: function () { props.onStep( 3 ); } } );
+		} else if ( current === 3 ) {
+			body = el( 'div', null,
+				el( Card, { title: onboardingText( 'integrationsTitle' ) }, el( 'p', null, onboardingText( 'integrationsText' ) ) ),
+				el( Bridges, { state: props.state, setState: props.setState } )
+			);
+		} else {
+			body = el( SetupChecks, null );
+		}
+		return el( 'div', { className: 'ld3-onboarding' },
+			el( 'div', { className: 'ld3-onboarding__hero' },
+				el( 'span', { className: 'ld3-onboarding__eyebrow' }, onboardingText( 'eyebrow' ) ),
+				el( 'h2', null, onboardingText( 'heading' ) ),
+				el( 'p', null, onboardingText( 'intro' ) )
+			),
+			el( 'ol', { className: 'ld3-onboarding__steps', 'aria-label': onboardingText( 'stepLabel' ) }, steps.map( function ( label, index ) {
+				return el( 'li', {
+					key: label,
+					className: index === current ? 'is-current' : index < current ? 'is-done' : '',
+					'aria-current': index === current ? 'step' : undefined
+				}, el( 'span', { className: 'ld3-onboarding__number' }, index < current ? '✓' : String( index + 1 ) ), el( 'span', null, onboardingText( label ) ) );
+			} ) ),
+			el( 'div', { className: 'ld3-onboarding__body' }, body,
+				el( Message, { text: action.error } ),
+				el( Message, { status: 'success', text: action.done } )
+			),
+			el( 'div', { className: 'ld3-onboarding__footer' },
+				current > 0 ? el( C.Button, { variant: 'tertiary', onClick: function () { props.onStep( current - 1 ); } }, onboardingText( 'back' ) ) : el( 'span', null ),
+				current < 4
+					? el( C.Button, { variant: 'primary', onClick: function () { props.onStep( current + 1 ); }, disabled: ! canContinue }, onboardingText( 'continue' ) )
+					: el( C.Button, { variant: 'primary', onClick: finish, isBusy: action.busy, disabled: action.busy || ! ( props.state.link || props.state.key ) }, onboardingText( 'finish' ) )
+			)
+		);
+	}
+
 	/* ---- the page ---- */
 
 	function Header( props ) {
@@ -443,23 +679,53 @@
 		var state = useState( boot.state );
 		var notice = useState( boot.returned ? { status: boot.returned === 'connected' ? 'success' : 'warning', key: 'returned.' + boot.returned } : null );
 		var issued = useState( null );
+		var initialStep = boot.onboarding ? Number( boot.onboarding.step || 0 ) : 0;
+		if ( ! boot.state.link && ! boot.state.key && initialStep > 1 ) { initialStep = 1; }
+		var wizardStep = useState( initialStep );
 		var now = state[ 0 ];
 		var linked = Boolean( now && now.link );
 		var live = useLive( linked && now.link.readable );
 
-		// The one-time state has done its work; a reload must not repeat the message.
+		// OAuth returns to this page once. Advance the wizard only after the handshake succeeds.
 		useEffect( function () {
-			if ( boot.returned ) { window.history.replaceState( null, '', boot.pageUrl ); }
+			if ( boot.returned ) {
+				window.history.replaceState( null, '', boot.pageUrl );
+				if ( ! ( boot.onboarding && boot.onboarding.completed ) ) {
+					var next = 'connected' === boot.returned ? 2 : 1;
+					wizardStep[ 1 ]( next );
+					api( 'POST', '/onboarding/progress', { step: next } ).catch( function () {} );
+				}
+			}
 		}, [] );
 
 		if ( ! now ) { return el( Message, { text: t( 'error' ) } ); }
 
 		function onIssued( answer ) { issued[ 1 ]( answer ); state[ 1 ]( answer.state ); }
 		function onDisconnected( next, key ) { issued[ 1 ]( null ); state[ 1 ]( next ); notice[ 1 ]( { status: key === 'disconnect.done' ? 'success' : 'warning', key: key } ); }
+		function onStep( step ) {
+			wizardStep[ 1 ]( step );
+			state[ 1 ]( function ( current ) {
+				return Object.assign( {}, current, { onboarding: Object.assign( {}, current.onboarding || {}, { step: step, completed: false } ) } );
+			} );
+			api( 'POST', '/onboarding/progress', { step: step } ).catch( function () {} );
+		}
+		function onCompleted( onboarding ) {
+			state[ 1 ]( function ( current ) { return Object.assign( {}, current, { onboarding: onboarding } ); } );
+		}
+		function onBridgeState( next ) { state[ 1 ]( next ); }
 
 		var top = notice[ 0 ] ? el( Message, { status: notice[ 0 ].status, text: t( notice[ 0 ].key ), onClose: function () { notice[ 1 ]( null ); } } ) : null;
-		if ( ! linked && ( ! now.key || issued[ 0 ] ) ) {
-			return el( 'div', null, top, el( Welcome, { state: now, issued: issued[ 0 ], onIssued: onIssued } ) );
+		if ( ! now.onboarding || ! now.onboarding.completed ) {
+			return el( 'div', null, top, el( Onboarding, {
+				state: now,
+				step: wizardStep[ 0 ],
+				issued: issued[ 0 ],
+				onIssued: onIssued,
+				onStep: onStep,
+				setState: onBridgeState,
+				live: live,
+				onCompleted: onCompleted
+			} ) );
 		}
 		var views = {
 			overview: function () { return el( Overview, { state: now, live: live } ); },
@@ -476,6 +742,5 @@
 			el( C.TabPanel, { key: linked ? 'linked' : 'key', className: 'ld3-tabs', initialTabName: linked && ! now.link.readable ? 'connection' : tabs[ 0 ], tabs: tabs.map( function ( name ) { return { name: name, title: t( 'tab.' + ( name === 'posts' ? 'overview' : name ) ) }; } ) }, function ( tab ) { return views[ tab.name ](); } )
 		);
 	}
-
 	wp.element.createRoot( document.getElementById( 'ld3-app' ) ).render( el( App ) );
 }( window.wp, window.ld3Connector ) );
