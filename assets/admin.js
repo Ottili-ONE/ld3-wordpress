@@ -570,7 +570,8 @@
 		var steps = [ 'step0', 'step1', 'step2', 'step3', 'step4' ];
 		var current = Math.max( 0, Math.min( 4, props.step ) );
 		var manualKeyUsed = Boolean( props.state.key && props.state.key.last_used_at );
-		var canContinue = current !== 1 || Boolean( props.state.link || manualKeyUsed );
+		var linkReady = Boolean( props.state.link && props.state.link.readable );
+		var canContinue = current !== 1 || Boolean( linkReady || manualKeyUsed );
 		function refreshManualKey() {
 			action.run( function () {
 				return api( 'GET', '/state' ).then( function ( next ) { props.setState( next ); return next; } );
@@ -592,8 +593,9 @@
 			body = el( 'div', { className: 'ld3-column' },
 				el( Card, { title: t( 'connect.title' ) },
 					el( 'p', null, onboardingText( 'connectText' ) ),
-					props.state.link ? el( Message, { status: 'success', text: onboardingText( 'connected' ) } ) : null,
-					! props.state.link ? el( ConnectButton, { state: props.state, onboarding: true } ) : null
+					props.state.link && props.state.link.readable ? el( Message, { status: 'success', text: onboardingText( 'connected' ) } ) : null,
+					props.state.link && ! props.state.link.readable ? el( Message, { status: 'warning', text: t( 'status.unreadable' ) } ) : null,
+					! ( props.state.link && props.state.link.readable ) ? el( ConnectButton, { state: props.state, onboarding: true } ) : null
 				),
 				! props.state.link ? el( Card, { title: onboardingText( 'manualTitle' ) },
 					el( 'p', null, onboardingText( 'manualText' ) ),
@@ -638,7 +640,7 @@
 				current > 0 ? el( C.Button, { variant: 'tertiary', onClick: function () { props.onStep( current - 1 ); } }, onboardingText( 'back' ) ) : el( 'span', null ),
 				current < 4
 					? el( C.Button, { variant: 'primary', onClick: function () { props.onStep( current + 1 ); }, disabled: ! canContinue }, onboardingText( 'continue' ) )
-					: el( C.Button, { variant: 'primary', onClick: finish, isBusy: action.busy, disabled: action.busy || ! ( props.state.link || manualKeyUsed ) }, onboardingText( 'finish' ) )
+					: el( C.Button, { variant: 'primary', onClick: finish, isBusy: action.busy, disabled: action.busy || ! ( linkReady || manualKeyUsed ) }, onboardingText( 'finish' ) )
 			)
 		);
 	}
@@ -698,7 +700,8 @@
 		var notice = useState( boot.returned ? { status: boot.returned === 'connected' ? 'success' : 'warning', key: 'returned.' + boot.returned } : null );
 		var issued = useState( null );
 		var initialStep = boot.state && boot.state.onboarding ? Number( boot.state.onboarding.step || 0 ) : 0;
-		if ( ! boot.state.link && ! boot.state.key && initialStep > 1 ) { initialStep = 1; }
+		var hasUsableConnection = Boolean( boot.state.link && boot.state.link.readable || boot.state.key && boot.state.key.last_used_at );
+		if ( ! hasUsableConnection && initialStep > 1 ) { initialStep = 1; }
 		var wizardStep = useState( initialStep );
 		var now = state[ 0 ];
 		var linked = Boolean( now && now.link );
