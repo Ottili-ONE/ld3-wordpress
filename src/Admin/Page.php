@@ -70,7 +70,7 @@ final class Page {
 			return;
 		}
 
-		$response = rest_do_request( new \\WP_REST_Request( 'GET', '/ld3/v1/admin/state' ) );
+		$response = rest_do_request( new \WP_REST_Request( 'GET', '/ld3/v1/admin/state' ) );
 		if ( $response->is_error() ) {
 			return;
 		}
