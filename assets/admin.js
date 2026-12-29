@@ -679,7 +679,7 @@
 		var state = useState( boot.state );
 		var notice = useState( boot.returned ? { status: boot.returned === 'connected' ? 'success' : 'warning', key: 'returned.' + boot.returned } : null );
 		var issued = useState( null );
-		var initialStep = boot.onboarding ? Number( boot.onboarding.step || 0 ) : 0;
+		var initialStep = nowOnboardingStep();
 		if ( ! boot.state.link && ! boot.state.key && initialStep > 1 ) { initialStep = 1; }
 		var wizardStep = useState( initialStep );
 		var now = state[ 0 ];
@@ -690,7 +690,7 @@
 		useEffect( function () {
 			if ( boot.returned ) {
 				window.history.replaceState( null, '', boot.pageUrl );
-				if ( ! ( boot.onboarding && boot.onboarding.completed ) ) {
+				if ( ! ( boot.state && boot.state.onboarding && boot.state.onboarding.completed ) ) {
 					var next = 'connected' === boot.returned ? 2 : 1;
 					wizardStep[ 1 ]( next );
 					api( 'POST', '/onboarding/progress', { step: next } ).catch( function () {} );
