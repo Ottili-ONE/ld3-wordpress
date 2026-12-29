@@ -15,7 +15,7 @@ concurrency:
 jobs:
   code:
     name: PHP ${{ matrix.php-version }} syntax and translations
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -28,8 +28,6 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           coverage: none
-        env:
-          runner: self-hosted
       - name: Verify the selected PHP runtime
         run: test "$(php -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;')" = "${{ matrix.php-version }}"
       - name: PHP syntax
@@ -43,7 +41,7 @@ jobs:
 
   wordpress:
     name: WordPress ${{ matrix.wp }} on PHP ${{ matrix.php }}
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
