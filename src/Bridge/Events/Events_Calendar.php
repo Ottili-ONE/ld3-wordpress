@@ -275,7 +275,7 @@ final class Events_Calendar extends Bridge {
 			return new \WP_Error( 'ld3_event_taxonomy_failed', __( 'The event was saved, but its categories were not.', 'ld3-connector' ), array( 'status' => 500, 'event_id' => $id ) );
 		}
 		if ( $fields['tags_requested'] && is_wp_error( wp_set_object_terms( $id, $fields['tags'], 'post_tag' ) ) ) {
-			return new \\WP_Error( 'ld3_event_tags_failed', __( 'The event was saved, but its tags were not.', 'ld3-connector' ), array( 'status' => 500, 'event_id' => $id ) );
+			return new \WP_Error( 'ld3_event_tags_failed', __( 'The event was saved, but its tags were not.', 'ld3-connector' ), array( 'status' => 500, 'event_id' => $id ) );
 		}
 		update_post_meta( $id, self::VERSION, $version_id );
 		return true;
@@ -505,10 +505,10 @@ final class Events_Calendar extends Bridge {
 		$ids   = array_filter( array_map( 'intval', array_filter( (array) ( $body['tag_ids'] ?? array() ), 'is_scalar' ) ) );
 		if ( ! $requested ) { return array(); }
 		if ( ! is_object_in_taxonomy( self::TYPE, 'post_tag' ) ) {
-			return new \\WP_Error( 'ld3_event_tags_unavailable', __( 'This WordPress site does not enable post tags for events.', 'ld3-connector' ), array( 'status' => 409 ) );
+			return new \WP_Error( 'ld3_event_tags_unavailable', __( 'This WordPress site does not enable post tags for events.', 'ld3-connector' ), array( 'status' => 409 ) );
 		}
 		if ( ! $this->can_assign_tags() ) {
-			return new \\WP_Error( 'ld3_event_tags_forbidden', __( 'The connected user may not assign event tags.', 'ld3-connector' ), array( 'status' => 403 ) );
+			return new \WP_Error( 'ld3_event_tags_forbidden', __( 'The connected user may not assign event tags.', 'ld3-connector' ), array( 'status' => 403 ) );
 		}
 		foreach ( $ids as $id ) {
 			if ( ! term_exists( $id, 'post_tag' ) ) { return $this->bad( 'ld3_event_tag_invalid', __( 'An event tag does not exist.', 'ld3-connector' ) ); }
@@ -517,7 +517,7 @@ final class Events_Calendar extends Bridge {
 			$terms = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false, 'name' => $name, 'fields' => 'ids' ) );
 			if ( is_wp_error( $terms ) || 1 !== count( $terms ) ) {
 				/* translators: %s: name of an event tag */
-				return new \\WP_Error( ! is_wp_error( $terms ) && count( $terms ) > 1 ? 'ld3_event_tag_ambiguous' : 'ld3_event_tag_missing', sprintf( __( 'The event tag "%s" must exist exactly once.', 'ld3-connector' ), $name ), array( 'status' => 409 ) );
+				return new \WP_Error( ! is_wp_error( $terms ) && count( $terms ) > 1 ? 'ld3_event_tag_ambiguous' : 'ld3_event_tag_missing', sprintf( __( 'The event tag "%s" must exist exactly once.', 'ld3-connector' ), $name ), array( 'status' => 409 ) );
 			}
 			$ids[] = (int) $terms[0];
 		}
