@@ -80,7 +80,7 @@ final class Admin_Routes {
 			'/onboarding/complete',
 			function () {
 				if ( ! $this->link->exists() && ! $this->keys->exists() ) {
-					return new \WP_Error( 'ld3_onboarding_connection_required', __( 'This website is not linked with LD3.', 'ld3-connector' ), array( 'status' => 409 ) );
+					return $this->control->overview();
 				}
 				update_user_meta(
 					get_current_user_id(),
