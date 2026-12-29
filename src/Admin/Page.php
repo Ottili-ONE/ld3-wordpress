@@ -27,6 +27,7 @@ final class Page {
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
+		add_action( 'admin_notices', array( $this, 'onboarding_notice' ) );
 		add_action( 'admin_page_access_denied', array( $this, 'old_address' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LD3_CONNECTOR_FILE ), array( $this, 'plugin_link' ) );
 	}
@@ -57,6 +58,30 @@ final class Page {
 
 	public function render(): void {
 		echo '<div class="wrap ld3-app"><h1 class="ld3-title">LD3</h1><hr class="wp-header-end"><div id="ld3-app"><p>' . esc_html__( 'Loading…', 'ld3-connector' ) . '</p></div></div>';
+	}
+
+	/** Reminds administrators to finish first-run setup until the server records completion. */
+	public function onboarding_notice(): void {
+		if ( ! current_user_can( Plugin::capability() ) ) {
+			return;
+		}
+		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( self::SLUG === $page ) {
+			return;
+		}
+
+		$response = rest_do_request( new \\WP_REST_Request( 'GET', '/ld3/v1/admin/state' ) );
+		if ( $response->is_error() ) {
+			return;
+		}
+		$state = rest_get_server()->response_to_data( $response, false );
+		if ( ! isset( $state['onboarding'] ) || ! empty( $state['onboarding']['completed'] ) ) {
+			return;
+		}
+
+		echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Connect this website to LD3', 'ld3-connector' ) . '</strong> ';
+		echo esc_html__( 'LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress.', 'ld3-connector' ) . ' ';
+		echo '<a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Open', 'ld3-connector' ) . '</a></p></div>';
 	}
 
 	public function assets( string $hook ): void {
