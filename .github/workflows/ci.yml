@@ -75,7 +75,7 @@ jobs:
           code='000'
           for _ in $(seq 1 150); do
             # Exactly 200: while WordPress starts it answers with a redirect, before the plugin is active.
-            code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe")"
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe" || true)"
             [ "$code" = 200 ] && break
             if ! kill -0 "$server" 2>/dev/null; then
               wait "$server" || true
