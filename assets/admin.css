@@ -50,3 +50,28 @@
 .ld3-copy label { grid-column: 1 / -1; font-weight: 500; }
 .ld3-copy input { min-height: 40px; }
 .ld3-confirm { max-width: 460px; }
+
+/* First-run LD3 setup: a focused, responsive, accessible five-step flow. */
+.ld3-onboarding { max-width: 860px; margin: 20px 0 40px; }
+.ld3-onboarding__hero { max-width: 700px; margin: 0 0 22px; }
+.ld3-onboarding__hero h2 { margin: 8px 0; font-size: 28px; line-height: 1.2; font-weight: 600; }
+.ld3-onboarding__hero p { color: #646970; font-size: 14px; }
+.ld3-onboarding__eyebrow { color: #646970; font-size: 11px; font-weight: 600; letter-spacing: .09em; }
+.ld3-onboarding__steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.ld3-onboarding__steps li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 8px; color: #646970; border-bottom: 2px solid #dcdcde; font-size: 12px; }
+.ld3-onboarding__steps li.is-current { color: #1d2327; border-color: #2271b1; font-weight: 600; }
+.ld3-onboarding__steps li.is-done { color: #135e96; border-color: #72aee6; }
+.ld3-onboarding__number { display: inline-flex; flex: 0 0 24px; width: 24px; height: 24px; align-items: center; justify-content: center; border: 1px solid #c3c4c7; border-radius: 50%; font-size: 11px; }
+.ld3-onboarding__steps .is-current .ld3-onboarding__number { color: #fff; background: #2271b1; border-color: #2271b1; }
+.ld3-onboarding__steps .is-done .ld3-onboarding__number { color: #fff; background: #135e96; border-color: #135e96; }
+.ld3-onboarding__body { display: grid; gap: 14px; }
+.ld3-onboarding__body > .ld3-column { gap: 14px; }
+.ld3-onboarding__site { display: grid; gap: 4px; margin-top: 18px; padding: 12px 14px; border: 1px solid #dcdcde; border-radius: 4px; overflow-wrap: anywhere; }
+.ld3-onboarding__site strong { font-size: 12px; color: #646970; }
+.ld3-onboarding__footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #dcdcde; }
+@media (max-width: 680px) {
+	.ld3-onboarding__hero h2 { font-size: 23px; }
+	.ld3-onboarding__steps { grid-template-columns: 1fr; gap: 0; }
+	.ld3-onboarding__steps li { padding: 6px 2px; border-bottom-width: 0; }
+	.ld3-onboarding__steps li.is-current { background: #f0f6fc; }
+}
