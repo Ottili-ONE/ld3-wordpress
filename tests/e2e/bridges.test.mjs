@@ -15,22 +15,25 @@ test('an event is created once, updated in place and read back', async () => {
   const can = await call('GET', '/ld3/v1/events-calendar/capabilities', { key });
   assert.equal(can.status, 200, can.text.slice(0, 600));
   assert.deepEqual([can.json.can.create, can.json.can.publish, can.json.can.assign_categories, can.json.can.venue_create], [true, true, true, true]);
+  assert.deepEqual([can.json.features.categories, can.json.features.tags, can.json.can.assign_tags], [true, true, true]);
 
   const category = await call('POST', '/wp/v2/tribe_events_cat', { key, body: { name: `Konzert ${Date.now()}` } });
   assert.equal(category.status, 201, category.text.slice(0, 400));
+  const tag = await call('POST', '/wp/v2/tags', { key, body: { name: `Event-Tag-${Date.now()}` } });
+  assert.equal(tag.status, 201, tag.text.slice(0, 400));
   const pack = `pkg_event_${Date.now()}`;
   const event = {
     package_id: pack, version_id: 'ver_1', title: 'Adventskonzert', description: '<p>Chor & Orgel</p>', status: 'publish',
     start_date: '2027-01-10 17:00:00', end_date: '2027-01-10 19:00:00', timezone: 'Europe/Berlin', cost: 12.5, currency_symbol: '€', url: 'https://example.org/konzert',
-    venue: { name: 'Stadtkirche', address: 'Marktplatz 1', city: 'Gerolzhofen', zip: '97447', country: 'Germany' }, organizer: { name: 'Kantorei', email: 'kantorei@example.org' }, category_names: [category.json.name],
+    venue: { name: 'Stadtkirche', address: 'Marktplatz 1', city: 'Gerolzhofen', zip: '97447', country: 'Germany' }, organizer: { name: 'Kantorei', email: 'kantorei@example.org' }, category_names: [category.json.name], tag_names: [tag.json.name],
   };
   const made = await call('POST', '/ld3/v1/events-calendar/events', { key, body: event });
   assert.equal(made.status, 200, made.text.slice(0, 800));
   const first = made.json.event;
   assert.equal(made.json.created, true);
   assert.deepEqual(
-    [first.start_date, first.end_date, first.timezone, first.all_day, first.cost, first.currency_symbol, first.venue.name, first.organizers[0].name, first.categories, first.version_id],
-    ['2027-01-10 17:00:00', '2027-01-10 19:00:00', 'Europe/Berlin', false, 12.5, '€', 'Stadtkirche', 'Kantorei', [category.json.name], 'ver_1'],
+    [first.start_date, first.end_date, first.timezone, first.all_day, first.cost, first.currency_symbol, first.venue.name, first.organizers[0].name, first.categories, first.tags, first.version_id],
+    ['2027-01-10 17:00:00', '2027-01-10 19:00:00', 'Europe/Berlin', false, 12.5, '€', 'Stadtkirche', 'Kantorei', [category.json.name], [tag.json.name], 'ver_1'],
   );
   const page = await visit(first.url);
   assert.ok(page.includes('Adventskonzert') && page.includes('Stadtkirche'), 'a visitor sees the event with its place');
