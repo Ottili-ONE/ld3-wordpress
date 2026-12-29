@@ -61,11 +61,11 @@ msgstr ""
 msgid "Open LD3 Connector"
 msgstr ""
 
-#: src/Admin/Texts.php
+#: src/Admin/Page.php src/Admin/Texts.php
 msgid "Connect this website to LD3"
 msgstr ""
 
-#: src/Admin/Texts.php
+#: src/Admin/Page.php src/Admin/Texts.php
 msgid "LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress."
 msgstr ""
 
