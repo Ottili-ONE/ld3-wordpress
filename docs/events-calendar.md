@@ -1,4 +1,4 @@
-# The Events Calendar companion API
+# The Events Calendar bridge
 
 The LD3 connector exposes The Events Calendar as a distinct WordPress resource. Normal /wp/v2/posts publishing remains unchanged.
 
@@ -21,7 +21,7 @@ All routes require WordPress authentication:
 | GET | /wp-json/ld3/v1/events-calendar/events/{event_id} | Authenticated event read-back |
 | POST | /wp-json/ld3/v1/events-calendar/events/{event_id} | Update an event after LD3 package ownership and edit permission checks |
 
-The create body uses package_id, version_id, title, start_date, end_date, all_day, timezone, and optional description, excerpt, slug, HTTPS event URL, cost/currency, venue, organizer, existing category names/IDs and WordPress featured image ID. Timed dates use YYYY-MM-DD HH:mm:ss; all-day dates use YYYY-MM-DD.
+The create body uses package_id, version_id, title, start_date, end_date, all_day, timezone, and optional description, excerpt, slug, HTTPS event URL, cost/currency, venue, organizer, existing category names/IDs and WordPress featured image ID. Timed dates use YYYY-MM-DD HH:mm:ss; all-day dates use YYYY-MM-DD, and the end may be left out for a single day.
 
 ## TEC API boundary
 
@@ -31,7 +31,6 @@ LD3 identifiers are registered as protected single-value post metadata:
 
 - ld3_package_id
 - ld3_version_id
-- ld3_timezone
 
 Retries search by package ID. A single matching event can be resumed or updated; duplicate matches are a conflict requiring reconciliation. The API never creates a second event to work around an ambiguous result.
 
@@ -39,10 +38,8 @@ Retries search by package ID. A single matching event can be resumed or updated;
 
 The capability route is readable to an authenticated editor even when TEC is absent so LD3 can distinguish an unavailable integration from ordinary WordPress REST support. Create/update/read/lookup operations fail closed when TEC is missing or the connected user lacks the exact permission. A direct publish status is refused without the TEC publish capability. Existing venue/organizer records and media must be editable by the connected user.
 
-Only the LD3 correlation and timezone keys are registered. TEC event fields remain owned by TEC's public API. The plugin does not expose arbitrary metadata or WordPress options.
+Only the two LD3 keys are registered. TEC event fields remain owned by TEC's public API. The plugin does not expose arbitrary metadata or WordPress options.
 
 ## Tests
 
-- php -l includes/class-ld3-events-calendar-api.php
-- php tests/events-calendar-api.test.php
-- php tests/wordpress-api.test.php
+`tests/e2e/bridges.test.mjs` runs against the real plugin, see tests/e2e/server.mjs.
