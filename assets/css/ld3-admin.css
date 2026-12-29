@@ -1,20 +1,44 @@
-/* LD3 Connector — Settings subpage */
-.ld3-wrap { max-width: 900px; }
-.ld3-subtitle { color: #50575e; font-size: 13px; margin: -4px 0 18px; }
-.ld3-card { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 18px 20px; margin: 0 0 14px; }
+/* LD3 Connector — integration dashboard */
+.ld3-wrap { max-width: 1080px; }
+.ld3-subtitle { color: #50575e; font-size: 13px; margin: -4px 0 18px; max-width: 780px; }
+.ld3-card { background: #fff; border: 1px solid #dcdcde; border-radius: 9px; padding: 20px 22px; margin: 0 0 16px; box-shadow: 0 1px 2px rgba(0,0,0,.035); }
 .ld3-card-ok { border-left: 4px solid #00a32a; }
 .ld3-card-warn { border-left: 4px solid #dba617; }
 .ld3-card-err { border-left: 4px solid #d63638; }
-.ld3-card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.ld3-card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
 .ld3-card-head .ld3-icon { font-size: 20px; width: 20px; height: 20px; color: #2271b1; }
-.ld3-card-head h2 { margin: 0; font-size: 15px; }
-.ld3-status-label { font-size: 20px; font-weight: 700; margin: 2px 0 6px; }
-.ld3-status-label[data-tone="ok"] { color: #00a32a; }
-.ld3-status-label[data-tone="warn"] { color: #996800; }
-.ld3-status-label[data-tone="err"] { color: #d63638; }
+.ld3-card-head h2 { margin: 0; font-size: 16px; }
+.ld3-status-label { font-size: 22px; font-weight: 700; margin: 2px 0 6px; }
+.ld3-status-label[data-tone="ok"] { color: #008a20; }
+.ld3-status-label[data-tone="warn"] { color: #8a5d00; }
+.ld3-status-label[data-tone="err"] { color: #b32d2e; }
 .ld3-status-detail { color: #50575e; margin: 0 0 10px; }
 .ld3-muted { color: #646970; font-size: 12px; }
-.ld3-token { max-width: 720px; font-family: monospace; }
 .ld3-steps { margin: 0; padding-left: 20px; color: #3c434a; }
-.ld3-steps li { margin: 6px 0; }
+.ld3-steps li { margin: 7px 0; }
 .ld3-card .button { margin-right: 4px; }
+.ld3-metric-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 10px; margin: 16px 0; }
+.ld3-metric { display: grid; gap: 3px; padding: 13px 15px; border: 1px solid #dcdcde; border-radius: 7px; background: #fbfbfc; }
+.ld3-metric strong { font-size: 19px; line-height: 1.2; color: #1d2327; }
+.ld3-metric span { color: #646970; font-size: 11px; }
+.ld3-resource-list { margin: 0 0 12px; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 7px; }
+.ld3-resource-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; background: #f6f7f7; border-radius: 5px; }
+.ld3-resource-list strong { font-size: 12px; }
+.ld3-resource-list code { font-size: 11px; color: #50575e; }
+.ld3-provider-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 9px; margin: 14px 0; }
+.ld3-provider { display: grid; gap: 5px; padding: 12px; border: 1px solid #dcdcde; border-radius: 7px; min-width: 0; }
+.ld3-provider-state { width: fit-content; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+.ld3-provider-state.is-active { color: #075d29; background: #edfaef; }
+.ld3-provider-state.is-inactive { color: #646970; background: #f0f0f1; }
+.ld3-provider small { color: #646970; overflow-wrap: anywhere; }
+.ld3-activity-list { margin: 0; padding: 0; list-style: none; }
+.ld3-activity-list li { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; padding: 10px 0; border-top: 1px solid #f0f0f1; }
+.ld3-activity-list li:first-child { border-top: 0; padding-top: 0; }
+.ld3-activity-label { font-weight: 600; }
+.ld3-activity-list time, .ld3-activity-list small { color: #646970; font-size: 11px; }
+.ld3-activity-list small { grid-column: 1 / -1; overflow-wrap: anywhere; }
+@media (max-width: 782px) {
+  .ld3-card { padding: 16px; }
+  .ld3-activity-list li { grid-template-columns: 1fr; }
+  .ld3-activity-list time { grid-row: 2; }
+}
