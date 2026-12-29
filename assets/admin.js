@@ -413,6 +413,10 @@
 			manualTitle: 'Connect with an access key instead',
 			manualText: 'Use this option only when your LD3 instance does not offer one-click connection. It enables publishing to WordPress, but does not enable LD3 controls from here.',
 			manualReady: 'An access key is already active for this website. You can continue to the remaining setup steps.',
+			manualVerifyNeeded: 'After entering the values in LD3, check whether LD3 has used this access key.',
+			manualVerify: 'Check connection',
+			manualUsed: 'LD3 has used this access key. You can continue.',
+			manualChecked: 'Connection status refreshed.',
 			publishingTitle: 'Choose publishing defaults',
 			publishingText: 'Start with drafts so that nothing goes live before you review it. You can change these settings later.',
 			publishingManual: 'This website uses the access-key connection. Publishing preferences are managed in LD3 because this connection does not allow WordPress to control LD3.',
@@ -455,6 +459,10 @@
 			manualTitle: 'Stattdessen mit einem Zugriffsschlüssel verbinden',
 			manualText: 'Nutze diese Möglichkeit nur, wenn deine LD3-Instanz keine Ein-Klick-Verbindung anbietet. Damit kann LD3 in WordPress veröffentlichen, aber nicht von hier aus gesteuert werden.',
 			manualReady: 'Für diese Website ist bereits ein Zugriffsschlüssel aktiv. Du kannst mit den weiteren Einrichtungsschritten fortfahren.',
+			manualVerifyNeeded: 'Prüfe nach dem Eintragen der Werte in LD3, ob LD3 diesen Zugriffsschlüssel bereits verwendet hat.',
+			manualVerify: 'Verbindung prüfen',
+			manualUsed: 'LD3 hat diesen Zugriffsschlüssel verwendet. Du kannst fortfahren.',
+			manualChecked: 'Verbindungsstatus aktualisiert.',
 			publishingTitle: 'Veröffentlichungsstandards festlegen',
 			publishingText: 'Beginne mit Entwürfen, damit nichts ohne deine Prüfung online geht. Du kannst diese Einstellungen später jederzeit ändern.',
 			publishingManual: 'Diese Website nutzt die Verbindung per Zugriffsschlüssel. Die Veröffentlichungseinstellungen verwaltest du in LD3, da diese Verbindungsart keine LD3-Steuerung aus WordPress erlaubt.',
@@ -561,7 +569,13 @@
 		var action = useAction();
 		var steps = [ 'step0', 'step1', 'step2', 'step3', 'step4' ];
 		var current = Math.max( 0, Math.min( 4, props.step ) );
-		var canContinue = current !== 1 || Boolean( props.state.link || props.state.key || props.issued );
+		var manualKeyUsed = Boolean( props.state.key && props.state.key.last_used_at );
+		var canContinue = current !== 1 || Boolean( props.state.link || manualKeyUsed );
+		function refreshManualKey() {
+			action.run( function () {
+				return api( 'GET', '/state' ).then( function ( next ) { props.setState( next ); return next; } );
+			}, onboardingText( 'manualChecked' ) );
+		}
 		function finish() {
 			action.run( function () { return api( 'POST', '/onboarding/complete' ); }, onboardingText( 'finished' ) ).then( function ( answer ) {
 				if ( answer ) { props.onCompleted( answer.onboarding ); }
@@ -583,10 +597,14 @@
 				),
 				! props.state.link ? el( Card, { title: onboardingText( 'manualTitle' ) },
 					el( 'p', null, onboardingText( 'manualText' ) ),
-					props.issued ? el( KeySetup, { state: props.state, issued: props.issued, onIssued: props.onIssued } )
-						: props.state.key ? el( 'p', { className: 'ld3-muted' }, onboardingText( 'manualReady' ) )
-							: el( KeySetup, { state: props.state, issued: null, onIssued: props.onIssued } ),
-					props.issued ? el( 'p', { className: 'ld3-muted' }, onboardingText( 'copyHint' ) ) : null
+					el( KeySetup, { state: props.state, issued: props.issued, onIssued: props.onIssued } ),
+					props.issued ? el( 'p', { className: 'ld3-muted' }, onboardingText( 'copyHint' ) ) : null,
+					props.state.key && props.state.key.last_used_at
+						? el( Message, { status: 'success', text: onboardingText( 'manualUsed' ) } )
+						: props.state.key ? el( 'div', null,
+							el( Message, { status: 'warning', text: onboardingText( 'manualVerifyNeeded' ) } ),
+							el( C.Button, { variant: 'secondary', onClick: refreshManualKey, isBusy: action.busy, disabled: action.busy }, onboardingText( 'manualVerify' ) )
+						) : null
 				) : null
 			);
 		} else if ( current === 2 ) {
@@ -620,7 +638,7 @@
 				current > 0 ? el( C.Button, { variant: 'tertiary', onClick: function () { props.onStep( current - 1 ); } }, onboardingText( 'back' ) ) : el( 'span', null ),
 				current < 4
 					? el( C.Button, { variant: 'primary', onClick: function () { props.onStep( current + 1 ); }, disabled: ! canContinue }, onboardingText( 'continue' ) )
-					: el( C.Button, { variant: 'primary', onClick: finish, isBusy: action.busy, disabled: action.busy || ! ( props.state.link || props.state.key ) }, onboardingText( 'finish' ) )
+					: el( C.Button, { variant: 'primary', onClick: finish, isBusy: action.busy, disabled: action.busy || ! ( props.state.link || manualKeyUsed ) }, onboardingText( 'finish' ) )
 			)
 		);
 	}
