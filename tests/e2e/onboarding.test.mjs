@@ -28,6 +28,10 @@ test('onboarding progress is persisted per administrator and cannot finish witho
   assert.equal(other.status, 200, other.text);
   assert.deepEqual(other.json.onboarding, { step: 0, completed: false, completed_at: null }, 'another administrator starts their own setup');
 
+  const manual = await secondAdmin.call('POST', '/ld3/v1/admin/key');
+  assert.equal(manual.status, 200, manual.text);
+  assert.deepEqual(manual.json.state.onboarding, { step: 1, completed: false, completed_at: null }, 'creating a manual key does not skip first-run onboarding');
+
   const invalid = await admin.call('POST', '/ld3/v1/admin/onboarding/progress', { body: { step: 5 } });
   assert.equal(invalid.status, 400, invalid.text);
 
