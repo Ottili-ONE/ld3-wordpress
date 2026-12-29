@@ -598,6 +598,10 @@ msgid "The event was saved, but its categories were not."
 msgstr ""
 
 #: src/Bridge/Events/Events_Calendar.php
+msgid "The event was saved, but its tags were not."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
 msgid "An event needs a title."
 msgstr ""
 
@@ -671,6 +675,22 @@ msgstr ""
 
 #: src/Bridge/Events/Events_Calendar.php
 msgid "The event category \"%s\" must exist exactly once."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "This WordPress site does not enable post tags for events."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not assign event tags."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event tag does not exist."
+msgstr ""
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event tag \"%s\" must exist exactly once."
 msgstr ""
 
 #: src/Bridge/Registry.php src/Rest/Admin_Routes.php

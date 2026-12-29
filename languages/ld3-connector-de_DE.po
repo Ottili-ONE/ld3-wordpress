@@ -599,6 +599,10 @@ msgid "The event was saved, but its categories were not."
 msgstr "Die Veranstaltung wurde gespeichert, ihre Kategorien aber nicht."
 
 #: src/Bridge/Events/Events_Calendar.php
+msgid "The event was saved, but its tags were not."
+msgstr "Die Veranstaltung wurde gespeichert, ihre Schlagwörter aber nicht."
+
+#: src/Bridge/Events/Events_Calendar.php
 msgid "An event needs a title."
 msgstr "Eine Veranstaltung braucht einen Titel."
 
@@ -673,6 +677,22 @@ msgstr "Eine Veranstaltungskategorie gibt es nicht."
 #: src/Bridge/Events/Events_Calendar.php
 msgid "The event category \"%s\" must exist exactly once."
 msgstr "Die Veranstaltungskategorie „%s“ muss es genau einmal geben."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "This WordPress site does not enable post tags for events."
+msgstr "Diese WordPress-Website aktiviert keine Schlagwörter für Veranstaltungen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The connected user may not assign event tags."
+msgstr "Der verbundene Benutzer darf keine Veranstaltungs-Schlagwörter zuweisen."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "An event tag does not exist."
+msgstr "Ein Veranstaltungs-Schlagwort existiert nicht."
+
+#: src/Bridge/Events/Events_Calendar.php
+msgid "The event tag \"%s\" must exist exactly once."
+msgstr "Das Veranstaltungs-Schlagwort „%s“ muss genau einmal vorhanden sein."
 
 #: src/Bridge/Registry.php src/Rest/Admin_Routes.php
 msgid "This bridge is not available on this website."
