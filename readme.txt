@@ -16,6 +16,7 @@ LD3 writes articles, has them reviewed and publishes them. This plugin connects 
 
 = What you can do in WordPress =
 
+* Follow a guided five-step setup: check the website, connect LD3, choose publishing defaults, enable integrations and verify the connection.
 * Connect the website with one click. You approve it in LD3; there is no password to copy.
 * Start an article: topic, project and, if you like, the pages LD3 should read first.
 * See what LD3 is working on and what is waiting for you.
@@ -46,7 +47,7 @@ Each of these bridges can be switched off. Other plugins can add their own, see 
 
 1. In WordPress, open Plugins → Add New → Upload Plugin and choose the ZIP file. To update, upload the new ZIP the same way; the connection stays.
 2. Activate LD3 Connector.
-3. Open LD3 in the menu, enter the address of your LD3 and click "Connect with LD3".
+3. Open LD3 in the menu and follow the setup assistant. It checks your website, connects your LD3 account, configures publishing defaults and verifies the integrations.
 
 If your LD3 does not offer the one-click connection yet, choose "Connect with an access key" and enter the three values in LD3 under Channels → WordPress. LD3 can then publish here, but you cannot control LD3 from WordPress.
 

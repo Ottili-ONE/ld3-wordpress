@@ -52,7 +52,7 @@ jobs:
         include:
           - { wp: latest, php: '8.3', tests: '*.test.mjs' }
           # The oldest versions the plugin supports; the third-party plugins need newer ones.
-          - { wp: '6.2', php: '7.4', tests: 'key.test.mjs handshake.test.mjs' }
+          - { wp: '6.2', php: '7.4', tests: 'key.test.mjs handshake.test.mjs onboarding.test.mjs' }
     defaults:
       run:
         working-directory: tests/e2e

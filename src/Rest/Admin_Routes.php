@@ -39,6 +39,9 @@ final class Admin_Routes {
 	/** @var Activity */
 	private $activity;
 
+	/** User-scoped first-run setup progress. */
+	const ONBOARDING_META = 'ld3_connector_onboarding';
+
 	public function __construct( Authenticator $auth, Settings $settings, Site_Key $keys, Link $link, Handshake $handshake, Control $control, Registry $bridges, Delivery_Meta $delivery, Diagnostics $diagnostics, Activity $activity ) {
 		$this->auth        = $auth;
 		$this->settings    = $settings;
@@ -57,6 +60,40 @@ final class Admin_Routes {
 		$bool = array( 'type' => 'boolean', 'required' => true );
 
 		$this->route( 'GET', '/state', array( $this, 'state' ) );
+
+		$this->route(
+			'POST',
+			'/onboarding/progress',
+			function ( \WP_REST_Request $request ): array {
+				$current = $this->onboarding_state();
+				if ( $current['completed'] ) {
+					return array( 'onboarding' => $current );
+				}
+				$step = max( 0, min( 4, (int) $request['step'] ) );
+				update_user_option( get_current_user_id(), self::ONBOARDING_META, array( 'step' => $step, 'completed' => false ) );
+				return array( 'onboarding' => $this->onboarding_state() );
+			},
+			array( 'step' => array( 'type' => 'integer', 'required' => true, 'minimum' => 0, 'maximum' => 4 ) )
+		);
+		$this->route(
+			'POST',
+			'/onboarding/complete',
+			function () {
+				$link = $this->link->describe();
+				$key  = $this->keys->describe();
+				$link_ready = is_array( $link ) && ! empty( $link['readable'] );
+				$key_used   = is_array( $key ) && ! empty( $key['last_used_at'] );
+				if ( ! $link_ready && ! $key_used ) {
+					return $this->control->overview();
+				}
+				update_user_option(
+					get_current_user_id(),
+					self::ONBOARDING_META,
+					array( 'step' => 5, 'completed' => true, 'completed_at' => time() )
+				);
+				return array( 'onboarding' => $this->onboarding_state() );
+			}
+		);
 		$this->route(
 			'POST',
 			'/connect',
@@ -70,9 +107,13 @@ final class Admin_Routes {
 			'POST',
 			'/key',
 			function (): array {
-				$key = $this->keys->issue( get_current_user_id() );
+				$onboarding = $this->onboarding_state();
+				$key        = $this->keys->issue( get_current_user_id() );
 				// A key made by hand belongs to a connection LD3 sets up itself; an older link no longer fits it.
 				$this->link->clear();
+				if ( ! $onboarding['completed'] ) {
+					update_user_option( get_current_user_id(), self::ONBOARDING_META, array( 'step' => max( 1, (int) $onboarding['step'] ), 'completed' => false ) );
+				}
 				$this->activity->add( 'key_created' );
 				return array( 'site_url' => untrailingslashit( home_url() ), 'user' => 'ld3', 'key' => $key, 'state' => $this->state() );
 			}
@@ -181,6 +222,27 @@ final class Admin_Routes {
 			'address'      => 'ok' === $address['state'] ? null : $address['text'],
 			'bridges'      => $this->bridges->describe(),
 			'posts'        => $this->delivery->recent(),
+			'onboarding'   => $this->onboarding_state(),
+		);
+	}
+
+	/** Progress is per administrator; existing installations are treated as already configured. */
+	private function onboarding_state(): array {
+		$saved = get_user_option( self::ONBOARDING_META, get_current_user_id() );
+		if ( ! is_array( $saved ) ) {
+			$link     = $this->link->describe();
+			$key      = $this->keys->describe();
+			$existing = ( is_array( $link ) && ! empty( $link['readable'] ) ) || ( is_array( $key ) && ! empty( $key['last_used_at'] ) );
+			return array(
+				'step'         => $existing ? 5 : 0,
+				'completed'    => $existing,
+				'completed_at' => null,
+			);
+		}
+		return array(
+			'step'         => max( 0, min( 5, (int) ( $saved['step'] ?? 0 ) ) ),
+			'completed'    => ! empty( $saved['completed'] ),
+			'completed_at' => isset( $saved['completed_at'] ) ? (int) $saved['completed_at'] : null,
 		);
 	}
 
