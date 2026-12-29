@@ -70,7 +70,7 @@ final class Admin_Routes {
 					return array( 'onboarding' => $current );
 				}
 				$step = max( 0, min( 4, (int) $request['step'] ) );
-				update_user_meta( get_current_user_id(), self::ONBOARDING_META, array( 'step' => $step, 'completed' => false ) );
+				update_user_option( get_current_user_id(), self::ONBOARDING_META, array( 'step' => $step, 'completed' => false ) );
 				return array( 'onboarding' => $this->onboarding_state() );
 			},
 			array( 'step' => array( 'type' => 'integer', 'required' => true, 'minimum' => 0, 'maximum' => 4 ) )
@@ -86,7 +86,7 @@ final class Admin_Routes {
 				if ( ! $link_ready && ! $key_used ) {
 					return $this->control->overview();
 				}
-				update_user_meta(
+				update_user_option(
 					get_current_user_id(),
 					self::ONBOARDING_META,
 					array( 'step' => 5, 'completed' => true, 'completed_at' => time() )
@@ -112,7 +112,7 @@ final class Admin_Routes {
 				// A key made by hand belongs to a connection LD3 sets up itself; an older link no longer fits it.
 				$this->link->clear();
 				if ( ! $onboarding['completed'] ) {
-					update_user_meta( get_current_user_id(), self::ONBOARDING_META, array( 'step' => max( 1, (int) $onboarding['step'] ), 'completed' => false ) );
+					update_user_option( get_current_user_id(), self::ONBOARDING_META, array( 'step' => max( 1, (int) $onboarding['step'] ), 'completed' => false ) );
 				}
 				$this->activity->add( 'key_created' );
 				return array( 'site_url' => untrailingslashit( home_url() ), 'user' => 'ld3', 'key' => $key, 'state' => $this->state() );
@@ -228,7 +228,7 @@ final class Admin_Routes {
 
 	/** Progress is per administrator; existing installations are treated as already configured. */
 	private function onboarding_state(): array {
-		$saved = get_user_meta( get_current_user_id(), self::ONBOARDING_META, true );
+		$saved = get_user_option( self::ONBOARDING_META, get_current_user_id() );
 		if ( ! is_array( $saved ) ) {
 			$link     = $this->link->describe();
 			$key      = $this->keys->describe();
