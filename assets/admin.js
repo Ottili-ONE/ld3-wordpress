@@ -408,6 +408,9 @@
 			siteTitle: 'Prepare your website',
 			siteText: 'LD3 needs to reach this website over HTTPS. The connection check also verifies that your server passes the sign-in header to WordPress.',
 			siteAddress: 'WordPress website',
+			siteChecksTitle: 'Website readiness',
+			siteChecksIntro: 'Check that LD3 can reach your website and that WordPress receives authentication headers.',
+			siteChecksLoading: 'Checking your website…',
 			connectText: 'Connect with your LD3 account. You will approve this website in LD3 and return here automatically.',
 			connectedText: 'This website is already connected to LD3. Continue to choose how content should arrive in WordPress.',
 			manualTitle: 'Connect with an access key instead',
@@ -454,6 +457,9 @@
 			siteTitle: 'Website vorbereiten',
 			siteText: 'LD3 muss diese Website über HTTPS erreichen können. Der Verbindungstest prüft außerdem, ob dein Server den Anmelde-Header an WordPress weitergibt.',
 			siteAddress: 'WordPress-Website',
+			siteChecksTitle: 'Website-Voraussetzungen',
+			siteChecksIntro: 'Prüfe, ob LD3 deine Website erreichen kann und WordPress die Authentifizierungs-Header erhält.',
+			siteChecksLoading: 'Website wird geprüft…',
 			connectText: 'Verbinde dich mit deinem LD3-Konto. Du bestätigst die Website in LD3 und wirst anschließend automatisch hierher zurückgeleitet.',
 			connectedText: 'Diese Website ist bereits mit LD3 verbunden. Lege als Nächstes fest, wie Inhalte in WordPress ankommen sollen.',
 			manualTitle: 'Stattdessen mit einem Zugriffsschlüssel verbinden',
@@ -493,6 +499,31 @@
 	function onboardingText( key ) {
 		var language = boot.locale && boot.locale.toLowerCase().indexOf( 'de' ) === 0 ? 'de' : 'en';
 		return ONBOARDING_COPY[ language ][ key ] || ONBOARDING_COPY.en[ key ] || key;
+	}
+
+	function WebsitePreflight() {
+		var data = useState( null );
+		var action = useAction();
+		var load = useCallback( function () {
+			action.run( function () { return api( 'GET', '/preflight' ); } ).then( function ( answer ) {
+				if ( answer ) { data[ 1 ]( answer ); }
+			} );
+		}, [] );
+		useEffect( load, [] );
+		return el( Card, {
+			title: onboardingText( 'siteChecksTitle' ),
+			aside: el( C.Button, { variant: 'tertiary', onClick: load, isBusy: action.busy, disabled: action.busy }, t( 'refresh' ) )
+		},
+			el( 'p', null, onboardingText( 'siteChecksIntro' ) ),
+			el( Message, { text: action.error } ),
+			! data[ 0 ] && ! action.error ? el( 'p', { className: 'ld3-loading', role: 'status' }, el( C.Spinner ), ' ', onboardingText( 'siteChecksLoading' ) ) : null,
+			data[ 0 ] ? el( 'ul', { className: 'ld3-list' }, data[ 0 ].checks.map( function ( check ) {
+				return el( 'li', { key: check.id },
+					el( 'div', { className: 'ld3-list__main' }, el( 'strong', null, check.label ), el( 'span', null, check.text ) ),
+					el( Badge, { tone: CHECK_TONE[ check.state ] || 'info' }, t( 'check.' + check.state ) )
+				);
+			} ) ) : null
+		);
 	}
 
 	function SetupChecks() {
@@ -589,6 +620,7 @@
 				el( 'div', { className: 'ld3-onboarding__site' }, el( 'strong', null, onboardingText( 'siteAddress' ) ), el( 'a', { href: props.state.site_url, target: '_blank', rel: 'noopener' }, props.state.site_url ) ),
 				props.state.address ? el( Message, { status: 'warning', text: props.state.address } ) : null
 			);
+			body = el( wp.element.Fragment, null, body, el( WebsitePreflight, null ) );
 		} else if ( current === 1 ) {
 			body = el( 'div', { className: 'ld3-column' },
 				el( Card, { title: t( 'connect.title' ) },
