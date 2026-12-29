@@ -71,11 +71,21 @@ jobs:
           set -euo pipefail
           node server.mjs > wordpress.log 2>&1 &
           server=$!
-          trap 'kill $server' EXIT
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          code='000'
           for _ in $(seq 1 150); do
             # Exactly 200: while WordPress starts it answers with a redirect, before the plugin is active.
-            [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe")" = 200 ] && break
-            kill -0 $server
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/wp-json/ld3/v1/probe")"
+            [ "$code" = 200 ] && break
+            if ! kill -0 "$server" 2>/dev/null; then
+              wait "$server" || true
+              tail -100 wordpress.log
+              exit 1
+            fi
             sleep 2
           done
-          node --test --test-concurrency=1 ${{ matrix.tests }} || { tail -50 wordpress.log; exit 1; }
+          if [ "$code" != 200 ]; then
+            tail -100 wordpress.log
+            exit 1
+          fi
+          node --test --test-concurrency=1 ${{ matrix.tests }} || { tail -100 wordpress.log; exit 1; }
