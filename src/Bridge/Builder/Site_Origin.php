@@ -2,6 +2,7 @@
 namespace Ottili\LD3\Connector\Bridge\Builder;
 
 use Ottili\LD3\Connector\Bridge\Bridge;
+use Ottili\LD3\Connector\Support\Delivery_Meta;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -158,7 +159,9 @@ final class Site_Origin extends Bridge {
 			'post_excerpt' => $fields['excerpt'],
 			'post_status'  => $fields['status'],
 			'post_content' => $html,
-			'meta_input'   => array( self::LAYOUT => $layout ) + ( '' !== $fields['marker'] ? array( self::MARKER => $fields['marker'] ) : array() ),
+			'meta_input'   => array( self::LAYOUT => $layout )
+				+ ( '' !== $fields['marker'] ? array( self::MARKER => $fields['marker'] ) : array() )
+				+ ( '' !== $fields['package_id'] ? array( Delivery_Meta::PACKAGE => $fields['package_id'], Delivery_Meta::VERSION => $fields['version_id'] ) : array() ),
 		);
 		if ( '' !== $fields['slug'] ) {
 			$post['post_name'] = $fields['slug'];
@@ -188,6 +191,8 @@ final class Site_Origin extends Bridge {
 		$content = $request->get_param( 'content' );
 		$status  = (string) $request->get_param( 'status' );
 		$marker  = (string) $request->get_param( 'marker' );
+		$package_id = (string) $request->get_param( 'package_id' );
+		$version_id = (string) $request->get_param( 'version_id' );
 		if ( ! is_string( $title ) || '' === trim( $title ) || ! is_string( $content ) ) {
 			return new \WP_Error( 'ld3_siteorigin_payload_invalid', __( 'A title and a text are required.', 'ld3-connector' ), array( 'status' => 400 ) );
 		}
@@ -199,6 +204,9 @@ final class Site_Origin extends Bridge {
 		}
 		if ( '' !== $marker && ! $this->is_marker( $marker ) ) {
 			return new \WP_Error( 'ld3_siteorigin_marker_invalid', __( 'The LD3 marker is invalid.', 'ld3-connector' ), array( 'status' => 400 ) );
+		}
+		if ( ( '' !== $package_id || '' !== $version_id ) && ( ! Delivery_Meta::is_identifier( $package_id ) || ! Delivery_Meta::is_identifier( $version_id ) ) ) {
+			return new \WP_Error( 'ld3_siteorigin_package_invalid', __( 'The LD3 package and version numbers must both be valid.', 'ld3-connector' ), array( 'status' => 400 ) );
 		}
 		$ids        = static function ( $list ): array {
 			return is_array( $list ) ? array_values( array_unique( array_filter( array_map( 'absint', $list ) ) ) ) : array();
@@ -222,6 +230,8 @@ final class Site_Origin extends Bridge {
 			'status'         => $status,
 			'content'        => '' === $marker ? $html : $html . "\n<!-- " . $marker . ' -->',
 			'marker'         => $marker,
+			'package_id'     => $package_id,
+			'version_id'     => $version_id,
 			'categories'     => $categories,
 			'tags'           => $tags,
 			'featured_media' => $media,
@@ -308,6 +318,8 @@ final class Site_Origin extends Bridge {
 
 	private function describe( int $post_id ): array {
 		$post = get_post( $post_id );
+		$categories = wp_get_post_terms( $post_id, 'category', array( 'fields' => 'ids' ) );
+		$tags       = wp_get_post_terms( $post_id, 'post_tag', array( 'fields' => 'ids' ) );
 		$text = static function ( string $value ): array {
 			return array( 'raw' => $value, 'rendered' => $value );
 		};
@@ -321,6 +333,8 @@ final class Site_Origin extends Bridge {
 			'excerpt'        => $text( $post->post_excerpt ),
 			'modified_gmt'   => $post->post_modified_gmt,
 			'featured_media' => (int) get_post_thumbnail_id( $post_id ),
+			'categories'     => is_wp_error( $categories ) ? array() : array_map( 'intval', $categories ),
+			'tags'           => is_wp_error( $tags ) ? array() : array_map( 'intval', $tags ),
 		);
 	}
 
