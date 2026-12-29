@@ -31,12 +31,12 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF_TYPE" == "branch" ]]; then
-            VERSION="$(sed -nE 's/^[[:space:]]*\\*[[:space:]]*Version:[[:space:]]*([^[:space:]]+).*$/\\1/p' ld3-wordpress.php | head -n1)"
+            VERSION="$(sed -nE 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*([^[:space:]]+).*$/\1/p' ld3-wordpress.php | head -n1)"
           else
             VERSION="${GITHUB_REF_NAME#v}"
           fi
           test -n "$VERSION"
-          grep -q "^ \\* Version: *${VERSION}$" ld3-wordpress.php
+          grep -q "^ \* Version: *${VERSION}$" ld3-wordpress.php
           grep -q "'LD3_CONNECTOR_VERSION', '${VERSION}'" ld3-wordpress.php
           grep -q "^Stable tag: ${VERSION}$" readme.txt
           php tools/translations.php --check
