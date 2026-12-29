@@ -1,7 +1,7 @@
 // The first-run assistant: progress is administrator-scoped and completion requires a configured credential.
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
-import { e2e, signIn } from './site.mjs';
+import { call, e2e, signIn } from './site.mjs';
 
 let admin;
 let secondAdmin;
@@ -41,6 +41,10 @@ test('onboarding progress is persisted per administrator and cannot finish witho
 
   const issued = await admin.call('POST', '/ld3/v1/admin/key');
   assert.equal(issued.status, 200, issued.text);
+  const unused = await admin.call('POST', '/ld3/v1/admin/onboarding/complete');
+  assert.equal(unused.status, 409, 'an issued but unused key is not a completed connection');
+  const verified = await call('GET', '/wp/v2/users/me?context=edit', { key: issued.json.key });
+  assert.equal(verified.status, 200, verified.text);
   const completed = await admin.call('POST', '/ld3/v1/admin/onboarding/complete');
   assert.equal(completed.status, 200, completed.text);
   assert.equal(completed.json.onboarding.step, 5);
