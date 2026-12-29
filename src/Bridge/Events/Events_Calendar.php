@@ -152,9 +152,10 @@ final class Events_Calendar extends Bridge {
 				'venue_create'      => $this->can( 'tribe_venue', 'create_posts' ),
 				'organizer_create'  => $this->can( 'tribe_organizer', 'create_posts' ),
 				'assign_categories' => $this->can_assign_categories(),
+				'assign_tags'       => $this->can_assign_tags(),
 				'upload_media'      => current_user_can( 'upload_files' ),
 			),
-			'features'      => array_fill_keys( array( 'events', 'create', 'update', 'read_back', 'lookup', 'all_day', 'timezone', 'venue', 'organizer', 'venue_create', 'organizer_create', 'cost', 'external_url', 'featured_media', 'idempotency' ), true ) + array( 'categories' => $categories ),
+			'features'      => array_fill_keys( array( 'events', 'create', 'update', 'read_back', 'lookup', 'all_day', 'timezone', 'venue', 'organizer', 'venue_create', 'organizer_create', 'cost', 'external_url', 'featured_media', 'idempotency' ), true ) + array( 'categories' => $categories, 'tags' => is_object_in_taxonomy( self::TYPE, 'post_tag' ) ),
 		);
 	}
 
@@ -273,6 +274,9 @@ final class Events_Calendar extends Bridge {
 		if ( array() !== $fields['categories'] && is_wp_error( wp_set_object_terms( $id, $fields['categories'], self::CATEGORY ) ) ) {
 			return new \WP_Error( 'ld3_event_taxonomy_failed', __( 'The event was saved, but its categories were not.', 'ld3-connector' ), array( 'status' => 500, 'event_id' => $id ) );
 		}
+		if ( $fields['tags_requested'] && is_wp_error( wp_set_object_terms( $id, $fields['tags'], 'post_tag' ) ) ) {
+			return new \\WP_Error( 'ld3_event_tags_failed', __( 'The event was saved, but its tags were not.', 'ld3-connector' ), array( 'status' => 500, 'event_id' => $id ) );
+		}
 		update_post_meta( $id, self::VERSION, $version_id );
 		return true;
 	}
@@ -362,7 +366,9 @@ final class Events_Calendar extends Bridge {
 			}
 		}
 		$categories = $this->categories( $body );
-		return is_wp_error( $categories ) ? $categories : array( 'orm' => $orm, 'timezone' => $timezone, 'categories' => $categories );
+		if ( is_wp_error( $categories ) ) { return $categories; }
+		$tags = $this->tags( $body );
+		return is_wp_error( $tags ) ? $tags : array( 'orm' => $orm, 'timezone' => $timezone, 'categories' => $categories, 'tags' => $tags, 'tags_requested' => array_key_exists( 'tag_names', $body ) || array_key_exists( 'tag_ids', $body ) );
 	}
 
 	/**
@@ -482,6 +488,7 @@ final class Events_Calendar extends Bridge {
 			'venue'           => 'tribe_venue' === get_post_type( $venue_id ) ? array( 'id' => $venue_id, 'name' => get_post_field( 'post_title', $venue_id, 'raw' ) ) : null,
 			'organizers'      => $organizers,
 			'categories'      => is_array( $terms ) ? array_values( wp_list_pluck( $terms, 'name' ) ) : array(),
+			'tags'            => $this->summary_terms( $id, 'post_tag' ),
 		);
 	}
 
@@ -489,6 +496,42 @@ final class Events_Calendar extends Bridge {
 	private function can( string $type, string $what ): bool {
 		$object = get_post_type_object( $type );
 		return null !== $object && current_user_can( $object->cap->$what ?? 'do_not_allow' );
+	}
+
+	/** Event tags are optional: they are usable only when WordPress attaches post_tag to tribe_events. */
+	private function tags( array $body ) {
+		$requested = array_key_exists( 'tag_names', $body ) || array_key_exists( 'tag_ids', $body );
+		$names = array_filter( array_map( 'strval', array_filter( (array) ( $body['tag_names'] ?? array() ), 'is_scalar' ) ) );
+		$ids   = array_filter( array_map( 'intval', array_filter( (array) ( $body['tag_ids'] ?? array() ), 'is_scalar' ) ) );
+		if ( ! $requested ) { return array(); }
+		if ( ! is_object_in_taxonomy( self::TYPE, 'post_tag' ) ) {
+			return new \\WP_Error( 'ld3_event_tags_unavailable', __( 'This WordPress site does not enable post tags for events.', 'ld3-connector' ), array( 'status' => 409 ) );
+		}
+		if ( ! $this->can_assign_tags() ) {
+			return new \\WP_Error( 'ld3_event_tags_forbidden', __( 'The connected user may not assign event tags.', 'ld3-connector' ), array( 'status' => 403 ) );
+		}
+		foreach ( $ids as $id ) {
+			if ( ! term_exists( $id, 'post_tag' ) ) { return $this->bad( 'ld3_event_tag_invalid', __( 'An event tag does not exist.', 'ld3-connector' ) ); }
+		}
+		foreach ( array_slice( $names, 0, 12 ) as $name ) {
+			$terms = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false, 'name' => $name, 'fields' => 'ids' ) );
+			if ( is_wp_error( $terms ) || 1 !== count( $terms ) ) {
+				/* translators: %s: name of an event tag */
+				return new \\WP_Error( ! is_wp_error( $terms ) && count( $terms ) > 1 ? 'ld3_event_tag_ambiguous' : 'ld3_event_tag_missing', sprintf( __( 'The event tag "%s" must exist exactly once.', 'ld3-connector' ), $name ), array( 'status' => 409 ) );
+			}
+			$ids[] = (int) $terms[0];
+		}
+		return array_values( array_unique( $ids ) );
+	}
+
+	private function can_assign_tags(): bool {
+		$taxonomy = get_taxonomy( 'post_tag' );
+		return is_object_in_taxonomy( self::TYPE, 'post_tag' ) && false !== $taxonomy && current_user_can( $taxonomy->cap->assign_terms );
+	}
+
+	private function summary_terms( int $id, string $taxonomy ): array {
+		$terms = get_the_terms( $id, $taxonomy );
+		return is_array( $terms ) ? array_values( wp_list_pluck( $terms, 'name' ) ) : array();
 	}
 
 	private function can_assign_categories(): bool {

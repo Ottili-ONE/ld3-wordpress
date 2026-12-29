@@ -151,3 +151,9 @@ add_action(
 		);
 	}
 );
+
+add_action( 'init', static function (): void {
+	if ( taxonomy_exists( 'post_tag' ) && post_type_exists( 'tribe_events' ) ) {
+		register_taxonomy_for_object_type( 'post_tag', 'tribe_events' );
+	}
+}, 99 );
