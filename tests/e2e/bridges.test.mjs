@@ -62,12 +62,17 @@ test('all-day drafts, and what is refused', async () => {
 test('SiteOrigin: LD3 replaces its text and leaves the other widgets alone', async () => {
   assert.equal((await call('GET', '/ld3/v1/siteorigin', { key })).json.available, true);
   const marker = `ld3:job-${Date.now()}`;
-  const body = { title: 'Im Baukasten', content: '<p>Erste Fassung</p>', status: 'publish', marker, categories: [1] };
+  const packageId = `pkg_siteorigin_${Date.now()}`;
+  const body = { title: 'Im Baukasten', content: '<p>Erste Fassung</p>', status: 'publish', marker, package_id: packageId, version_id: 'ver_siteorigin_1', categories: [1] };
   const made = await call('POST', '/ld3/v1/siteorigin/posts', { key, body });
   assert.equal(made.status, 201, made.text.slice(0, 600));
   assert.equal((await call('GET', `/ld3/v1/siteorigin/lookup?marker=${marker}`, { key })).json.post.id, made.json.id);
+  const publication = await call('GET', `/ld3/v1/publications/lookup?package_id=${packageId}`, { key });
+  assert.deepEqual([publication.json.found, publication.json.version_id, publication.json.post.id, publication.json.post.type], [true, 'ver_siteorigin_1', made.json.id, 'post']);
   assert.ok((await visit(made.json.link)).includes('Erste Fassung'));
-  const next = await call('POST', `/ld3/v1/siteorigin/posts/${made.json.id}`, { key, body: { ...body, content: '<p>Zweite Fassung</p>' } });
+  const next = await call('POST', `/ld3/v1/siteorigin/posts/${made.json.id}`, { key, body: { ...body, version_id: 'ver_siteorigin_2', content: '<p>Zweite Fassung</p>' } });
+  const updatedPublication = await call('GET', `/ld3/v1/publications/lookup?package_id=${packageId}`, { key });
+  assert.equal(updatedPublication.json.version_id, 'ver_siteorigin_2');
   assert.equal(next.status, 200, next.text.slice(0, 600));
   const html = await visit(made.json.link);
   assert.ok(html.includes('Zweite Fassung') && !html.includes('Erste Fassung'));

@@ -527,6 +527,10 @@ msgid "The connected user may not publish posts."
 msgstr "Der verbundene Benutzer darf keine Beiträge veröffentlichen."
 
 #: src/Bridge/Builder/Site_Origin.php
+msgid "The LD3 package and version numbers must both be valid."
+msgstr "Die LD3-Paket- und Versionsnummern müssen beide gültig sein."
+
+#: src/Bridge/Builder/Site_Origin.php
 msgid "The connected user may not assign categories or tags."
 msgstr "Der verbundene Benutzer darf keine Kategorien oder Schlagwörter zuweisen."
 
