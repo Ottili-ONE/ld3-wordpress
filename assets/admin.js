@@ -700,7 +700,7 @@
 		var notice = useState( boot.returned ? { status: boot.returned === 'connected' ? 'success' : 'warning', key: 'returned.' + boot.returned } : null );
 		var issued = useState( null );
 		var initialStep = boot.state && boot.state.onboarding ? Number( boot.state.onboarding.step || 0 ) : 0;
-		var hasUsableConnection = Boolean( boot.state.link && boot.state.link.readable || boot.state.key && boot.state.key.last_used_at );
+		var hasUsableConnection = Boolean( boot.state && ( boot.state.link && boot.state.link.readable || boot.state.key && boot.state.key.last_used_at ) );
 		if ( ! hasUsableConnection && initialStep > 1 ) { initialStep = 1; }
 		var wizardStep = useState( initialStep );
 		var now = state[ 0 ];
