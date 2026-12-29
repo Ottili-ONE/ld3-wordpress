@@ -39,6 +39,9 @@ final class Admin_Routes {
 	/** @var Activity */
 	private $activity;
 
+	/** User-scoped first-run setup progress. */
+	const ONBOARDING_META = 'ld3_connector_onboarding';
+
 	public function __construct( Authenticator $auth, Settings $settings, Site_Key $keys, Link $link, Handshake $handshake, Control $control, Registry $bridges, Delivery_Meta $delivery, Diagnostics $diagnostics, Activity $activity ) {
 		$this->auth        = $auth;
 		$this->settings    = $settings;
@@ -57,6 +60,36 @@ final class Admin_Routes {
 		$bool = array( 'type' => 'boolean', 'required' => true );
 
 		$this->route( 'GET', '/state', array( $this, 'state' ) );
+
+		$this->route(
+			'POST',
+			'/onboarding/progress',
+			function ( \WP_REST_Request $request ): array {
+				$current = $this->onboarding_state();
+				if ( $current['completed'] ) {
+					return array( 'onboarding' => $current );
+				}
+				$step = max( 0, min( 4, (int) $request['step'] ) );
+				update_user_meta( get_current_user_id(), self::ONBOARDING_META, array( 'step' => $step, 'completed' => false ) );
+				return array( 'onboarding' => $this->onboarding_state() );
+			},
+			array( 'step' => array( 'type' => 'integer', 'required' => true, 'minimum' => 0, 'maximum' => 4 ) )
+		);
+		$this->route(
+			'POST',
+			'/onboarding/complete',
+			function () {
+				if ( ! $this->link->exists() && ! $this->keys->exists() ) {
+					return new \WP_Error( 'ld3_onboarding_connection_required', __( 'Connect this website to LD3 before finishing setup.', 'ld3-connector' ), array( 'status' => 409 ) );
+				}
+				update_user_meta(
+					get_current_user_id(),
+					self::ONBOARDING_META,
+					array( 'step' => 5, 'completed' => true, 'completed_at' => time() )
+				);
+				return array( 'onboarding' => $this->onboarding_state() );
+			}
+		);
 		$this->route(
 			'POST',
 			'/connect',
@@ -181,6 +214,25 @@ final class Admin_Routes {
 			'address'      => 'ok' === $address['state'] ? null : $address['text'],
 			'bridges'      => $this->bridges->describe(),
 			'posts'        => $this->delivery->recent(),
+			'onboarding'   => $this->onboarding_state(),
+		);
+	}
+
+	/** Progress is per administrator; existing installations are treated as already configured. */
+	private function onboarding_state(): array {
+		$saved = get_user_meta( get_current_user_id(), self::ONBOARDING_META, true );
+		if ( ! is_array( $saved ) ) {
+			$existing = $this->link->exists() || $this->keys->exists();
+			return array(
+				'step'         => $existing ? 5 : 0,
+				'completed'    => $existing,
+				'completed_at' => null,
+			);
+		}
+		return array(
+			'step'         => max( 0, min( 5, (int) ( $saved['step'] ?? 0 ) ) ),
+			'completed'    => ! empty( $saved['completed'] ),
+			'completed_at' => isset( $saved['completed_at'] ) ? (int) $saved['completed_at'] : null,
 		);
 	}
 
