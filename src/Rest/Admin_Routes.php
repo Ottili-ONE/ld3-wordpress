@@ -203,6 +203,18 @@ final class Admin_Routes {
 		);
 		$this->route(
 			'GET',
+			'/preflight',
+			function (): array {
+				return array(
+					'checks' => array(
+						$this->diagnostics->address(),
+						$this->diagnostics->header(),
+					),
+				);
+			}
+		);
+		$this->route(
+			'GET',
 			'/diagnostics',
 			function (): array {
 				return array( 'checks' => $this->diagnostics->run(), 'facts' => $this->diagnostics->facts(), 'activity' => $this->activity->recent() );
