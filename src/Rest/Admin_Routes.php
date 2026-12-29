@@ -103,9 +103,13 @@ final class Admin_Routes {
 			'POST',
 			'/key',
 			function (): array {
-				$key = $this->keys->issue( get_current_user_id() );
+				$onboarding = $this->onboarding_state();
+				$key        = $this->keys->issue( get_current_user_id() );
 				// A key made by hand belongs to a connection LD3 sets up itself; an older link no longer fits it.
 				$this->link->clear();
+				if ( ! $onboarding['completed'] ) {
+					update_user_meta( get_current_user_id(), self::ONBOARDING_META, array( 'step' => max( 1, (int) $onboarding['step'] ), 'completed' => false ) );
+				}
 				$this->activity->add( 'key_created' );
 				return array( 'site_url' => untrailingslashit( home_url() ), 'user' => 'ld3', 'key' => $key, 'state' => $this->state() );
 			}
