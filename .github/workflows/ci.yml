@@ -65,6 +65,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --check ../../assets/admin.js
+      - run: node --check server.mjs
       - run: npm install --no-audit --no-fund
       - name: Test against a real WordPress
         run: |
