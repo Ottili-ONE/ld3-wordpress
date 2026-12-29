@@ -6,7 +6,6 @@
 //   PORT=24870 WP=latest PHP=8.3              what to start
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +16,8 @@ const port = process.env.PORT ?? '24870';
 const local = process.env.LD3_E2E_PLUGINS;
 const slugs = ['wordpress-seo', 'seo-by-rank-math', 'all-in-one-seo-pack', 'wp-seopress', 'autodescription', 'the-events-calendar', 'siteorigin-panels', 'so-widgets-bundle'];
 
-const cli = process.env.LD3_E2E_CLI ?? createRequire(import.meta.url).resolve('@wp-playground/cli/wp-playground.js');
+const cli = process.env.LD3_E2E_CLI ?? join(here, 'node_modules', '@wp-playground', 'cli', 'wp-playground.js');
+if (!existsSync(cli)) throw new Error(`WordPress Playground CLI not found: ${cli}`);
 const blueprint = {
   steps: [
     ...(local ? [] : slugs.map((slug) => ({ step: 'installPlugin', pluginData: { resource: 'wordpress.org/plugins', slug }, options: { activate: false } }))),

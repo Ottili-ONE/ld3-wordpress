@@ -20,6 +20,13 @@ test('onboarding progress is persisted per administrator and cannot finish witho
   assert.equal(initial.status, 200, initial.text);
   assert.deepEqual(initial.json.onboarding, { step: 0, completed: false, completed_at: null });
 
+  const preflight = await admin.call('GET', '/ld3/v1/admin/preflight');
+  assert.equal(preflight.status, 200, preflight.text);
+  assert.deepEqual(preflight.json.checks.map((row) => row.id), ['address', 'header']);
+  assert.ok(preflight.json.checks.every((row) => ['ok', 'warning', 'error'].includes(row.state)));
+  assert.equal(preflight.json.checks.find((row) => row.id === 'header').state, 'ok', 'the Authorization header reaches WordPress');
+  assert.equal((await call('GET', '/ld3/v1/admin/preflight')).status, 401, 'preflight is only available to a signed-in administrator');
+
   const moved = await admin.call('POST', '/ld3/v1/admin/onboarding/progress', { body: { step: 3 } });
   assert.equal(moved.status, 200, moved.text);
   assert.deepEqual(moved.json.onboarding, { step: 3, completed: false, completed_at: null });
