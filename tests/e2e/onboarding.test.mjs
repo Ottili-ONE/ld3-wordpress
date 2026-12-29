@@ -23,6 +23,8 @@ test('onboarding progress is persisted per administrator and cannot finish witho
   const dashboardBefore = await admin.page('/wp-admin/index.php');
   assert.equal(dashboardBefore.status, 200, dashboardBefore.text.slice(0, 500));
   assert.match(dashboardBefore.text, /Connect this website to LD3/, 'the admin dashboard points new users to setup');
+  const editorPage = await admin.page('/wp-admin/edit.php');
+  assert.doesNotMatch(editorPage.text, /Connect this website to LD3/, 'the reminder is scoped to the dashboard');
 
   const preflight = await admin.call('GET', '/ld3/v1/admin/preflight');
   assert.equal(preflight.status, 200, preflight.text);
