@@ -79,7 +79,9 @@ final class Admin_Routes {
 			'POST',
 			'/onboarding/complete',
 			function () {
-				if ( ! $this->link->exists() && ! $this->keys->exists() ) {
+				$key = $this->keys->describe();
+				$key_used = is_array( $key ) && ! empty( $key['last_used_at'] );
+				if ( ! $this->link->exists() && ! $key_used ) {
 					return $this->control->overview();
 				}
 				update_user_meta(
@@ -226,7 +228,8 @@ final class Admin_Routes {
 	private function onboarding_state(): array {
 		$saved = get_user_meta( get_current_user_id(), self::ONBOARDING_META, true );
 		if ( ! is_array( $saved ) ) {
-			$existing = $this->link->exists() || $this->keys->exists();
+			$key      = $this->keys->describe();
+			$existing = $this->link->exists() || ( is_array( $key ) && ! empty( $key['last_used_at'] ) );
 			return array(
 				'step'         => $existing ? 5 : 0,
 				'completed'    => $existing,
