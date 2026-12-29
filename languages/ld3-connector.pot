@@ -49,6 +49,14 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
+#: src/Admin/Page.php src/Admin/Texts.php
+msgid "Connect this website to LD3"
+msgstr ""
+
+#: src/Admin/Page.php src/Admin/Texts.php
+msgid "LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress."
+msgstr ""
+
 #: src/Admin/Post_Panel.php
 msgid "This post was delivered by LD3. If LD3 sends a correction, it replaces the text here. Please change the text in LD3 if you want to keep your changes."
 msgstr ""
@@ -59,14 +67,6 @@ msgstr ""
 
 #: src/Admin/Site_Health.php
 msgid "Open LD3 Connector"
-msgstr ""
-
-#: src/Admin/Texts.php
-msgid "Connect this website to LD3"
-msgstr ""
-
-#: src/Admin/Texts.php
-msgid "LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress."
 msgstr ""
 
 #: src/Admin/Texts.php

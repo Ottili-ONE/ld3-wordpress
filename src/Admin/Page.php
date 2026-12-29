@@ -1,7 +1,9 @@
 <?php
 namespace Ottili\LD3\Connector\Admin;
 
+use Ottili\LD3\Connector\Auth\Site_Key;
 use Ottili\LD3\Connector\Connect\Handshake;
+use Ottili\LD3\Connector\Connect\Link;
 use Ottili\LD3\Connector\Plugin;
 use Ottili\LD3\Connector\Support\Settings;
 
@@ -16,17 +18,24 @@ final class Page {
 	private $settings;
 	/** @var Handshake */
 	private $handshake;
+	/** @var Site_Key */
+	private $keys;
+	/** @var Link */
+	private $link;
 	/** @var string */
 	private $hook = '';
 
-	public function __construct( Settings $settings, Handshake $handshake ) {
+	public function __construct( Settings $settings, Handshake $handshake, Site_Key $keys, Link $link ) {
 		$this->settings  = $settings;
 		$this->handshake = $handshake;
+		$this->keys      = $keys;
+		$this->link      = $link;
 	}
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
+		add_action( 'admin_notices', array( $this, 'onboarding_notice' ) );
 		add_action( 'admin_page_access_denied', array( $this, 'old_address' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( LD3_CONNECTOR_FILE ), array( $this, 'plugin_link' ) );
 	}
@@ -57,6 +66,35 @@ final class Page {
 
 	public function render(): void {
 		echo '<div class="wrap ld3-app"><h1 class="ld3-title">LD3</h1><hr class="wp-header-end"><div id="ld3-app"><p>' . esc_html__( 'Loading…', 'ld3-connector' ) . '</p></div></div>';
+	}
+
+	/** Reminds administrators to finish first-run setup until the server records completion. */
+	public function onboarding_notice(): void {
+		global $pagenow;
+		if ( 'index.php' !== $pagenow || ! current_user_can( Plugin::capability() ) ) {
+			return;
+		}
+		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( self::SLUG === $page ) {
+			return;
+		}
+
+		$saved = get_user_option( 'ld3_connector_onboarding', get_current_user_id() );
+		if ( is_array( $saved ) ) {
+			if ( ! empty( $saved['completed'] ) ) {
+				return;
+			}
+		} else {
+			$link = $this->link->describe();
+			$key  = $this->keys->describe();
+			if ( ( is_array( $link ) && ! empty( $link['readable'] ) ) || ( is_array( $key ) && ! empty( $key['last_used_at'] ) ) ) {
+				return;
+			}
+		}
+
+		echo '<div class="notice notice-info"><p><strong>' . esc_html__( 'Connect this website to LD3', 'ld3-connector' ) . '</strong> ';
+		echo esc_html__( 'LD3 then publishes articles here, fills in the SEO data, and you can start articles right from WordPress.', 'ld3-connector' ) . ' ';
+		echo '<a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Open', 'ld3-connector' ) . '</a></p></div>';
 	}
 
 	public function assets( string $hook ): void {

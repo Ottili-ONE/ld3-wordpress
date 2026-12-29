@@ -107,7 +107,7 @@ final class Plugin {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
 
 		if ( is_admin() ) {
-			( new Page( $this->settings, $this->handshake ) )->register();
+			( new Page( $this->settings, $this->handshake, $this->keys, $this->link ) )->register();
 			( new Post_Panel( $this->delivery, $this->link ) )->register();
 			( new Dashboard_Widget( $this->control, $this->link, $this->keys ) )->register();
 		}
