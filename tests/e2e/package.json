@@ -8,5 +8,8 @@
   },
   "devDependencies": {
     "@wp-playground/cli": "3.1.72"
+  },
+  "allowScripts": {
+    "fs-ext-extra-prebuilt": true
   }
 }
