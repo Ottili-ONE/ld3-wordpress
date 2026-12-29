@@ -17,7 +17,7 @@ permissions:
 jobs:
   build-release:
     name: Build plugin zip and publish release
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
