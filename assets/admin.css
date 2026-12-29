@@ -1,0 +1,52 @@
+/* The LD3 page in wp-admin. Colours come from WordPress' admin theme wherever it has them. */
+.ld3-app { max-width: 1080px; }
+.ld3-app .ld3-title { margin-bottom: 8px; }
+.ld3-app p { max-width: 65ch; }
+
+.ld3-muted { color: #646970; }
+.ld3-warn { color: #8a4b00; }
+.ld3-loading { display: flex; align-items: center; gap: 4px; }
+.ld3-loading .components-spinner { margin: 0; }
+
+.ld3-card { background: #fff; border: 1px solid #dcdcde; border-radius: 4px; padding: 20px 24px; }
+.ld3-card.is-warning { border-left: 4px solid #dba617; }
+.ld3-card > :first-child { margin-top: 0; }
+.ld3-card > :last-child { margin-bottom: 0; }
+.ld3-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 8px; }
+.ld3-card__head h2 { margin: 0; font-size: 15px; }
+
+.ld3-welcome { display: grid; gap: 16px; max-width: 620px; margin-top: 16px; }
+.ld3-welcome .ld3-card__head h2 { font-size: 20px; font-weight: 500; }
+.ld3-more { margin-top: 12px; }
+
+.ld3-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.ld3-column { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 960px) { .ld3-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.ld3-form { display: grid; gap: 16px; }
+.ld3-form p { margin: 0; }
+.ld3-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ld3-actions.is-end { justify-content: flex-end; }
+.ld3-app .ld3-notice { margin: 0 0 16px; }
+.ld3-form .ld3-notice, .ld3-list .ld3-notice { margin-bottom: 0; }
+.ld3-notice__link { margin-left: 8px; }
+
+.ld3-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; }
+.ld3-header__text { display: grid; flex: 1 1 260px; }
+.ld3-tabs > .components-tab-panel__tabs { border-bottom: 1px solid #dcdcde; margin-bottom: 16px; overflow-x: auto; }
+
+.ld3-badge { flex: none; border-radius: 2px; padding: 2px 8px; font-size: 12px; line-height: 1.6; white-space: nowrap; background: #f0f0f1; color: #2c3338; }
+.ld3-badge.is-ok { background: #edfaef; color: #00450c; }
+.ld3-badge.is-warning { background: #fcf9e8; color: #533f04; }
+.ld3-badge.is-error { background: #fcf0f1; color: #8a2424; }
+.ld3-badge.is-info { background: #f0f6fc; color: #043959; }
+
+.ld3-list { margin: 0; }
+.ld3-list li { display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 0; border-top: 1px solid #f0f0f1; }
+.ld3-list li:first-child { border-top: 0; }
+.ld3-list__main { display: grid; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.ld3-copy { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin: 12px 0; }
+.ld3-copy label { grid-column: 1 / -1; font-weight: 500; }
+.ld3-copy input { min-height: 40px; }
+.ld3-confirm { max-width: 460px; }
