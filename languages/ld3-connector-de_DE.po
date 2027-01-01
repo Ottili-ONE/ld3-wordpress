@@ -1011,8 +1011,8 @@ msgid "Key active"
 msgstr "Schlüssel aktiv"
 
 #: src/Sites/Routes.php
-msgid "With an access key you can change the pages of this website in LD3 Sites. Enter it there under \"Connect website\"."
-msgstr "Mit einem Zugriffsschlüssel änderst du die Seiten dieser Website in LD3 Sites. Trage ihn dort unter „Website verbinden“ ein."
+msgid "With an access key you can change the pages of this website in LD3 Sites, or move the whole website there. Enter it there under \"Connect website\" or \"Move from WordPress\". A move only reads here."
+msgstr "Mit einem Zugriffsschlüssel änderst du die Seiten dieser Website in LD3 Sites oder ziehst die ganze Website dorthin um. Trage ihn dort unter „Website verbinden“ oder „Von WordPress umziehen“ ein. Beim Umzug wird hier nur gelesen."
 
 #: src/Sites/Routes.php
 msgid "Access key"
@@ -1069,3 +1069,6 @@ msgstr "Dieses Bild kann hier nicht verwendet werden."
 #: src/Sites/Routes.php
 msgid "This page does not exist."
 msgstr "Diese Seite gibt es nicht."
+
+msgid "Website read by LD3 Sites for a move"
+msgstr "Website von LD3 Sites für einen Umzug gelesen"

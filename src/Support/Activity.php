@@ -49,6 +49,8 @@ final class Activity {
 				return __( 'Access key for LD3 Sites created', 'ld3-connector' );
 			case 'sites_disconnected':
 				return __( 'Access of LD3 Sites ended', 'ld3-connector' );
+			case 'sites_export':
+				return __( 'Website read by LD3 Sites for a move', 'ld3-connector' );
 			case 'sites_page_saved':
 				return __( 'Page changed by LD3 Sites', 'ld3-connector' );
 			case 'key_created':
