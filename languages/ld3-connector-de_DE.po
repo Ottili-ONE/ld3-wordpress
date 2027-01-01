@@ -1091,5 +1091,14 @@ msgstr "Seite durch LD3 Sites veröffentlicht"
 msgid "Page taken offline by LD3 Sites"
 msgstr "Seite durch LD3 Sites offline genommen"
 
+msgid "Page added to a menu by LD3 Sites"
+msgstr "Seite durch LD3 Sites in ein Menü aufgenommen"
+
+msgid "Only a published page can stand in a menu."
+msgstr "Nur eine veröffentlichte Seite kann in einem Menü stehen."
+
+msgid "This menu does not exist."
+msgstr "Dieses Menü gibt es nicht."
+
 msgid "Page moved to the trash by LD3 Sites"
 msgstr "Seite durch LD3 Sites in den Papierkorb gelegt"

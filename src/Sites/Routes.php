@@ -55,6 +55,7 @@ final class Routes {
 		$this->route( 'PUT', $page, array( $this, 'save' ), array( 'expected' => $text, 'content' => $text, 'title' => array( 'type' => 'string' ) ) );
 		$this->route( 'POST', $page . '/preview', array( $this, 'preview' ), array( 'content' => $text, 'title' => array( 'type' => 'string' ) ) );
 		$this->route( 'GET', '/menus', array( $this, 'menus' ) );
+		$this->route( 'POST', $page . '/menu', array( $this, 'add_to_menu' ), array( 'menu' => $text + array( 'pattern' => '^(menu|navigation)-[0-9]+$' ) ) );
 		$this->route( 'POST', '/media', array( $this, 'media' ), array( 'name' => $text, 'alt' => array( 'type' => 'string', 'default' => '' ), 'data' => $text ) );
 		$part = array(
 			'after' => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
@@ -303,20 +304,89 @@ final class Routes {
 				$items[] = array(
 					'id'      => (int) $item->ID,
 					'parent'  => (int) $item->menu_item_parent,
-					'label'   => wp_specialchars_decode( wp_strip_all_tags( $item->title ), ENT_QUOTES ),
+					'label'   => self::words( $item->title ),
 					'url'     => (string) $item->url,
 					'page_id' => 'post_type' === $item->type ? (int) $item->object_id : 0,
 				);
 			}
-			$menus[] = array( 'name' => wp_specialchars_decode( $menu->name, ENT_QUOTES ), 'locations' => array_keys( array_filter( get_nav_menu_locations(), static function ( $id ) use ( $menu ): bool { return (int) $id === $menu->term_id; } ) ), 'items' => $items );
+			$menus[] = array( 'id' => 'menu-' . $menu->term_id, 'name' => wp_specialchars_decode( $menu->name, ENT_QUOTES ), 'locations' => array_keys( array_filter( get_nav_menu_locations(), static function ( $id ) use ( $menu ): bool { return (int) $id === $menu->term_id; } ) ), 'items' => $items );
 		}
 		// Block themes keep their menus as posts.
 		foreach ( get_posts( array( 'post_type' => 'wp_navigation', 'post_status' => 'publish', 'numberposts' => 10 ) ) as $navigation ) {
 			$items = array();
 			$this->links( parse_blocks( $navigation->post_content ), 0, $items );
-			$menus[] = array( 'name' => $navigation->post_title, 'locations' => array(), 'items' => $items );
+			$menus[] = array( 'id' => 'navigation-' . $navigation->ID, 'name' => $navigation->post_title, 'locations' => array(), 'items' => $items );
 		}
 		return array( 'menus' => $menus );
+	}
+
+	/** Adds a public page to the end of a menu. A page that stands in it already is not added again. @return array|\WP_Error */
+	public function add_to_menu( \WP_REST_Request $request ) {
+		$post = $this->find( (int) $request['id'] );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		if ( ! current_user_can( 'edit_theme_options' ) ) {
+			return self::forbidden();
+		}
+		if ( 'publish' !== $post->post_status ) {
+			return new \WP_Error( 'ld3_page_not_public', __( 'Only a published page can stand in a menu.', 'ld3-connector' ), array( 'status' => 409 ) );
+		}
+		$name = (string) $request['menu'];
+		$menu = $this->menu( $name );
+		if ( null === $menu ) {
+			return new \WP_Error( 'ld3_menu_missing', __( 'This menu does not exist.', 'ld3-connector' ), array( 'status' => 404 ) );
+		}
+		if ( in_array( $post->ID, array_column( $menu['items'], 'page_id' ), true ) ) {
+			return $menu;
+		}
+		$id   = (int) substr( $name, strpos( $name, '-' ) + 1 );
+		$done = 0 === strpos( $name, 'menu-' )
+			? wp_update_nav_menu_item( $id, 0, array( 'menu-item-type' => 'post_type', 'menu-item-object' => $post->post_type, 'menu-item-object-id' => $post->ID, 'menu-item-status' => 'publish' ) )
+			: self::add_link( $id, $post );
+		if ( is_wp_error( $done ) ) {
+			return $done;
+		}
+		$this->activity->add( 'sites_menu_changed', $post->post_title );
+		return $this->menu( $name );
+	}
+
+	/** Plain words out of HTML. WordPress writes typographic quotes and dashes as numbered entities. */
+	private static function words( string $html ): string {
+		return html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
+	private function menu( string $id ): ?array {
+		foreach ( $this->menus()['menus'] as $menu ) {
+			if ( $menu['id'] === $id ) {
+				return $menu;
+			}
+		}
+		return null;
+	}
+
+	/** Block themes: one more link behind what is there, which stays character by character. @return int|\WP_Error */
+	private static function add_link( int $id, \WP_Post $post ) {
+		$navigation = get_post( $id );
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			return self::forbidden();
+		}
+		// This block lists the pages of the top level by itself.
+		if ( 'page' === $post->post_type && 0 === $post->post_parent && has_block( 'core/page-list', $navigation ) ) {
+			return $id;
+		}
+		$link    = array(
+			'label' => esc_html( wp_specialchars_decode( $post->post_title, ENT_QUOTES ) ),
+			'type'  => $post->post_type,
+			'id'    => $post->ID,
+			'url'   => get_permalink( $post ),
+			'kind'  => 'post-type',
+		);
+		$content = $navigation->post_content . "\n\n" . serialize_block( array( 'blockName' => 'core/navigation-link', 'attrs' => $link, 'innerBlocks' => array(), 'innerHTML' => '', 'innerContent' => array() ) );
+		if ( ! self::accepted( $content, $navigation->post_title ) ) {
+			return self::filtered();
+		}
+		return wp_update_post( wp_slash( array( 'ID' => $id, 'post_content' => $content ) ), true );
 	}
 
 	private function links( array $blocks, int $parent, array &$items ): void {
@@ -333,7 +403,7 @@ final class Routes {
 			$items[] = array(
 				'id'      => $id,
 				'parent'  => $parent,
-				'label'   => wp_specialchars_decode( wp_strip_all_tags( (string) ( $block['attrs']['label'] ?? '' ) ), ENT_QUOTES ),
+				'label'   => self::words( (string) ( $block['attrs']['label'] ?? '' ) ),
 				'url'     => (string) ( $block['attrs']['url'] ?? '' ),
 				'page_id' => 'post-type' === ( $block['attrs']['kind'] ?? '' ) ? (int) ( $block['attrs']['id'] ?? 0 ) : 0,
 			);

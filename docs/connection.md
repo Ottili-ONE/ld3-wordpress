@@ -56,6 +56,7 @@ LD3 Sites changes the pages of this website. It has its own key, created on the 
 | `POST /pages/<id>/preview` | An address that shows other content on the page for 15 minutes, without saving it |
 | `POST /pages/<id>/status` | `publish` or `draft`, for the content named by `expected`. The start page and the page with the posts stay online |
 | `POST /pages/<id>/trash` | Moves a page that LD3 Sites has made to the trash. Other pages are refused |
+| `POST /pages/<id>/menu` | Adds a published page to the end of the menu named by `menu` (an `id` from `GET /menus`), once. Needs the right to change menus |
 | `GET /menus` | Menus as lists with parents |
 | `POST /media` | Adds an image to the media library |
 | `GET /export` | How much there is to move, and which content types and plugins LD3 Sites does not know |
