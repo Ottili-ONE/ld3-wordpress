@@ -145,11 +145,10 @@ test('the overview counts, and reading changes nothing', async () => {
 
 test('the key reads no more than its person may edit', async () => {
   const all = (await list('page')).items;
-  assert.ok(all.some((item) => item.status === 'private'));
-  await e2e.option('ld3_e2e_denied_caps', ['edit_private_pages', 'manage_options']);
+  assert.ok(all.some((item) => item.status === 'publish') && all.some((item) => item.status === 'private'));
+  await e2e.option('ld3_e2e_denied_caps', ['edit_published_pages', 'manage_options']);
   try {
-    const { items } = await list('page', 1);
-    assert.ok(items.length > 0 && items.length < all.length);
-    assert.ok(items.every((item) => item.status !== 'private'));
+    const { items } = await list('page');
+    assert.deepEqual(items.map((item) => item.id), all.filter((item) => item.status !== 'publish').map((item) => item.id));
   } finally { await e2e.forget('ld3_e2e_denied_caps'); }
 });
