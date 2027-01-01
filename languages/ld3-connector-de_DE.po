@@ -1072,3 +1072,24 @@ msgstr "Diese Seite gibt es nicht."
 
 msgid "Website read by LD3 Sites for a move"
 msgstr "Website von LD3 Sites für einen Umzug gelesen"
+
+msgid "The person who made this key may not do this here."
+msgstr "Die Person, die diesen Schlüssel erstellt hat, darf das hier nicht."
+
+msgid "This is the start page or the page with the posts."
+msgstr "Das ist die Startseite oder die Beitragsseite."
+
+msgid "WordPress did not move this page to the trash."
+msgstr "WordPress hat diese Seite nicht in den Papierkorb gelegt."
+
+msgid "Draft created by LD3 Sites"
+msgstr "Entwurf durch LD3 Sites angelegt"
+
+msgid "Page published by LD3 Sites"
+msgstr "Seite durch LD3 Sites veröffentlicht"
+
+msgid "Page taken offline by LD3 Sites"
+msgstr "Seite durch LD3 Sites offline genommen"
+
+msgid "Page moved to the trash by LD3 Sites"
+msgstr "Seite durch LD3 Sites in den Papierkorb gelegt"

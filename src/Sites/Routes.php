@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Routes {
 
+	/** Kept with a page that LD3 Sites has made. */
+	const REF = '_ld3_sites_ref';
+
 	/** @var Access */
 	private $access;
 	/** @var Preview */
@@ -32,6 +35,22 @@ final class Routes {
 		$page = '/pages/(?P<id>\d+)';
 		$this->route( 'GET', '', array( $this, 'site' ) );
 		$this->route( 'GET', '/pages', array( $this, 'pages' ), array( 'page' => array( 'type' => 'integer', 'default' => 1, 'minimum' => 1 ) ) );
+		$this->route(
+			'POST',
+			'/pages',
+			array( $this, 'create' ),
+			array(
+				'type'    => array( 'type' => 'string', 'enum' => array( 'page', 'post' ), 'default' => 'page' ),
+				'title'   => $text + array( 'minLength' => 1 ),
+				'content' => array( 'type' => 'string', 'default' => '' ),
+				'slug'    => array( 'type' => 'string', 'default' => '' ),
+				'parent'  => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
+				// Names this page for LD3 Sites, so that asking twice makes one page.
+				'ref'     => $text + array( 'pattern' => '^[0-9a-f-]{36}$' ),
+			)
+		);
+		$this->route( 'POST', $page . '/status', array( $this, 'status' ), array( 'expected' => $text, 'status' => $text + array( 'enum' => array( 'publish', 'draft' ) ) ) );
+		$this->route( 'POST', $page . '/trash', array( $this, 'trash' ), array( 'expected' => $text ) );
 		$this->route( 'GET', $page, array( $this, 'page' ) );
 		$this->route( 'PUT', $page, array( $this, 'save' ), array( 'expected' => $text, 'content' => $text, 'title' => array( 'type' => 'string' ) ) );
 		$this->route( 'POST', $page . '/preview', array( $this, 'preview' ), array( 'content' => $text, 'title' => array( 'type' => 'string' ) ) );
@@ -108,20 +127,117 @@ final class Routes {
 		);
 	}
 
+	/** A new page or post, always as a draft. @return array|\WP_Error */
+	public function create( \WP_REST_Request $request ) {
+		$type = (string) $request['type'];
+		if ( ! current_user_can( get_post_type_object( $type )->cap->create_posts ) ) {
+			return self::forbidden();
+		}
+		$known = get_posts( array( 'post_type' => $type, 'post_status' => 'any', 'numberposts' => 1, 'meta_key' => self::REF, 'meta_value' => (string) $request['ref'] ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+		if ( $known ) {
+			return current_user_can( 'edit_post', $known[0]->ID ) ? $this->describe( $known[0] ) : self::forbidden();
+		}
+		$parent = (int) $request['parent'];
+		if ( $parent && ( 'page' !== $type || 'page' !== get_post_type( $parent ) || in_array( get_post_status( $parent ), array( 'trash', 'auto-draft' ), true ) ) ) {
+			return new \WP_Error( 'ld3_page_missing', __( 'This page does not exist.', 'ld3-connector' ), array( 'status' => 404 ) );
+		}
+		$wanted = array( 'post_content' => (string) $request['content'], 'post_title' => (string) $request['title'] );
+		if ( ! self::accepted( $wanted['post_content'], $wanted['post_title'] ) ) {
+			return self::filtered();
+		}
+		$id = wp_insert_post( wp_slash( $wanted + array( 'post_type' => $type, 'post_status' => 'draft', 'post_parent' => $parent, 'post_name' => sanitize_title( (string) $request['slug'] ), 'meta_input' => array( self::REF => (string) $request['ref'] ) ) ), true );
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		clean_post_cache( $id );
+		$post = get_post( $id );
+		if ( $post->post_content !== $wanted['post_content'] || $post->post_title !== $wanted['post_title'] ) {
+			wp_delete_post( $id, true ); // Made a moment ago by this call, and nobody has seen it.
+			return self::filtered();
+		}
+		$this->activity->add( 'sites_page_created', $post->post_title );
+		return $this->describe( $post );
+	}
+
+	/** Puts a page online or takes it offline, exactly as it was read. @return array|\WP_Error */
+	public function status( \WP_REST_Request $request ) {
+		$post = $this->find( (int) $request['id'] );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		if ( ! current_user_can( get_post_type_object( $post->post_type )->cap->publish_posts ) ) {
+			return self::forbidden();
+		}
+		if ( ! hash_equals( self::hash( $post ), (string) $request['expected'] ) ) {
+			return self::changed( $post );
+		}
+		if ( 'draft' === $request['status'] && self::needed( $post->ID ) ) {
+			return new \WP_Error( 'ld3_page_needed', __( 'This is the start page or the page with the posts.', 'ld3-connector' ), array( 'status' => 409 ) );
+		}
+		if ( $post->post_status === $request['status'] ) {
+			return $this->describe( $post );
+		}
+		if ( ! self::accepted( $post->post_content, $post->post_title ) ) {
+			return self::filtered(); // WordPress writes the whole page again and would cut it on the way.
+		}
+		$done = wp_update_post( array( 'ID' => $post->ID, 'post_status' => (string) $request['status'], 'page_template' => '' ), true );
+		if ( is_wp_error( $done ) ) {
+			return $done;
+		}
+		clean_post_cache( $post->ID );
+		$after = get_post( $post->ID );
+		$this->activity->add( 'publish' === $after->post_status ? 'sites_page_published' : 'sites_page_offline', $after->post_title );
+		return $this->describe( $after );
+	}
+
+	/** Only for pages LD3 Sites has made, and only into the trash. @return array|\WP_Error */
+	public function trash( \WP_REST_Request $request ) {
+		$post = $this->find( (int) $request['id'] );
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		if ( '' === (string) get_post_meta( $post->ID, self::REF, true ) || ! current_user_can( 'delete_post', $post->ID ) ) {
+			return self::forbidden();
+		}
+		if ( ! hash_equals( self::hash( $post ), (string) $request['expected'] ) ) {
+			return self::changed( $post );
+		}
+		if ( self::needed( $post->ID ) ) {
+			return new \WP_Error( 'ld3_page_needed', __( 'This is the start page or the page with the posts.', 'ld3-connector' ), array( 'status' => 409 ) );
+		}
+		if ( ! wp_trash_post( $post->ID ) ) {
+			return new \WP_Error( 'ld3_not_removed', __( 'WordPress did not move this page to the trash.', 'ld3-connector' ), array( 'status' => 500 ) );
+		}
+		$this->activity->add( 'sites_page_trashed', $post->post_title );
+		return array( 'trashed' => true );
+	}
+
+	private static function needed( int $id ): bool {
+		return 'page' === get_option( 'show_on_front' ) && in_array( $id, array( (int) get_option( 'page_on_front' ), (int) get_option( 'page_for_posts' ) ), true );
+	}
+
+	private static function forbidden(): \WP_Error {
+		return new \WP_Error( 'ld3_not_allowed', __( 'The person who made this key may not do this here.', 'ld3-connector' ), array( 'status' => 403 ) );
+	}
+
+	private static function changed( \WP_Post $post ): \WP_Error {
+		return new \WP_Error( 'ld3_page_changed', __( 'The page has been changed in the meantime.', 'ld3-connector' ), array( 'status' => 409, 'hash' => self::hash( $post ) ) );
+	}
+
 	/** @return array|\WP_Error */
 	public function save( \WP_REST_Request $request ) {
 		$post = $this->find( (int) $request['id'] );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
-		if ( ! in_array( Builder::of( $post ), array( 'blocks', 'classic' ), true ) ) {
+		if ( ! Builder::editable( Builder::of( $post ) ) ) {
 			return new \WP_Error( 'ld3_page_read_only', __( 'This page was made with a page builder and cannot be changed here.', 'ld3-connector' ), array( 'status' => 409 ) );
 		}
 		if ( 'publish' === $post->post_status && ! current_user_can( get_post_type_object( $post->post_type )->cap->publish_posts ) ) {
 			return new \WP_Error( 'ld3_not_allowed', __( 'You are not allowed to publish here.', 'ld3-connector' ), array( 'status' => 403 ) );
 		}
 		if ( ! hash_equals( self::hash( $post ), (string) $request['expected'] ) ) {
-			return new \WP_Error( 'ld3_page_changed', __( 'The page has been changed in the meantime.', 'ld3-connector' ), array( 'status' => 409, 'hash' => self::hash( $post ) ) );
+			return self::changed( $post );
 		}
 		$before = array( 'post_content' => $post->post_content, 'post_title' => $post->post_title );
 		$wanted = array( 'post_content' => (string) $request['content'], 'post_title' => null === $request['title'] ? $post->post_title : (string) $request['title'] );
@@ -264,7 +380,9 @@ final class Routes {
 			'status'   => $post->post_status,
 			'modified' => (string) get_post_modified_time( 'c', true, $post ),
 			'builder'  => $builder,
-			'editable' => in_array( $builder, array( 'blocks', 'classic' ), true ),
+			'editable' => Builder::editable( $builder ),
+			// Made by LD3 Sites, which may also take it back.
+			'own'      => '' !== (string) get_post_meta( $post->ID, self::REF, true ),
 			'hash'     => self::hash( $post ),
 		);
 	}

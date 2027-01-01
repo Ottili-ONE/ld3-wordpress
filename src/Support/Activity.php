@@ -53,6 +53,14 @@ final class Activity {
 				return __( 'Website read by LD3 Sites for a move', 'ld3-connector' );
 			case 'sites_page_saved':
 				return __( 'Page changed by LD3 Sites', 'ld3-connector' );
+			case 'sites_page_created':
+				return __( 'Draft created by LD3 Sites', 'ld3-connector' );
+			case 'sites_page_published':
+				return __( 'Page published by LD3 Sites', 'ld3-connector' );
+			case 'sites_page_offline':
+				return __( 'Page taken offline by LD3 Sites', 'ld3-connector' );
+			case 'sites_page_trashed':
+				return __( 'Page moved to the trash by LD3 Sites', 'ld3-connector' );
 			case 'key_created':
 				return __( 'Access key created', 'ld3-connector' );
 			case 'disconnected':

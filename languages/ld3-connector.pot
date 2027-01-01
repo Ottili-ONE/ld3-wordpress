@@ -934,15 +934,31 @@ msgid "More than one post belongs to this LD3 article. Please remove the extra o
 msgstr ""
 
 #: src/Sites/Routes.php
+msgid "This page does not exist."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "This is the start page or the page with the posts."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "WordPress did not move this page to the trash."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "The person who made this key may not do this here."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "The page has been changed in the meantime."
+msgstr ""
+
+#: src/Sites/Routes.php
 msgid "This page was made with a page builder and cannot be changed here."
 msgstr ""
 
 #: src/Sites/Routes.php
 msgid "You are not allowed to publish here."
-msgstr ""
-
-#: src/Sites/Routes.php
-msgid "The page has been changed in the meantime."
 msgstr ""
 
 #: src/Sites/Routes.php
@@ -955,10 +971,6 @@ msgstr ""
 
 #: src/Sites/Routes.php
 msgid "This is not an image that can be used here."
-msgstr ""
-
-#: src/Sites/Routes.php
-msgid "This page does not exist."
 msgstr ""
 
 #: src/Support/Activity.php
@@ -979,6 +991,22 @@ msgstr ""
 
 #: src/Support/Activity.php
 msgid "Page changed by LD3 Sites"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Draft created by LD3 Sites"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Page published by LD3 Sites"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Page taken offline by LD3 Sites"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Page moved to the trash by LD3 Sites"
 msgstr ""
 
 #: src/Support/Activity.php

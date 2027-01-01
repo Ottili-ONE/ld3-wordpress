@@ -212,7 +212,7 @@ test('the list of pages says what each page was made with', async () => {
   for (const [at, [builder]] of cases.entries()) {
     const row = rows.get(made[at].id);
     assert.equal(row?.builder, builder, `case ${at} (${builder})`);
-    assert.equal(row.editable, builder === 'blocks' || builder === 'classic', `case ${at} editable`);
+    assert.equal(row.editable, ['blocks', 'classic', 'empty'].includes(builder), `case ${at} editable`);
     assert.match(row.hash, /^[0-9a-f]{64}$/);
   }
   assert.equal(rows.get(post.id).type, 'post');
