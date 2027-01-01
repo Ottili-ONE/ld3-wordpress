@@ -378,7 +378,8 @@ final class Routes {
 			'parent'   => $post->post_parent,
 			'url'      => (string) get_permalink( $post ),
 			'status'   => $post->post_status,
-			'modified' => (string) get_post_modified_time( 'c', true, $post ),
+			// A draft that was never saved again has no universal time of its own yet.
+			'modified' => str_replace( ' ', 'T', 0 === strpos( $post->post_modified_gmt, '0000' ) ? get_gmt_from_date( $post->post_modified ) : $post->post_modified_gmt ) . '+00:00',
 			'builder'  => $builder,
 			'editable' => Builder::editable( $builder ),
 			// Made by LD3 Sites, which may also take it back.
