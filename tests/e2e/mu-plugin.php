@@ -113,6 +113,39 @@ add_action(
 	}
 );
 
+// Takes single rights away from everybody, as multisite or a hardened website does.
+add_filter(
+	'map_meta_cap',
+	static function ( array $caps, string $cap ): array {
+		return in_array( $cap, (array) get_option( 'ld3_e2e_denied_caps', array() ), true ) ? array( 'do_not_allow' ) : $caps;
+	},
+	10,
+	2
+);
+
+// What page builders leave in the post meta.
+add_action(
+	'rest_api_init',
+	static function (): void {
+		register_rest_route(
+			'ld3-e2e/v1',
+			'/meta',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => static function (): bool {
+					return defined( 'LD3_E2E' ) && LD3_E2E;
+				},
+				'callback'            => static function ( WP_REST_Request $request ) {
+					foreach ( (array) $request['meta'] as $key => $value ) {
+						update_post_meta( (int) $request['id'], $key, wp_slash( $value ) );
+					}
+					return array( 'done' => true );
+				},
+			)
+		);
+	}
+);
+
 // A bridge the way a third-party plugin adds one, see docs/bridges.md.
 add_action(
 	'ld3_connector_register_bridges',
