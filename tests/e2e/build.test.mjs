@@ -31,7 +31,8 @@ after(async () => { await e2e.forget('ld3_e2e_denied_caps'); });
 test('a new page arrives byte for byte as a draft nobody can see', async () => {
   const parent = await build({ title: 'Leistungen' });
   const made = await build({ title: 'Küchen "nach Maß" \\ & mehr', slug: 'Küchen nach Maß', parent: parent.id });
-  assert.deepEqual([made.status, made.type, made.parent, made.slug, made.builder, made.own], ['draft', 'page', parent.id, 'kuechen-nach-mass', 'blocks', true]);
+  // This WordPress speaks English. A German one would write kuechen-nach-mass.
+  assert.deepEqual([made.status, made.type, made.parent, made.slug, made.builder, made.own], ['draft', 'page', parent.id, 'kuchen-nach-mas', 'blocks', true]);
   assert.equal(made.title, 'Küchen "nach Maß" \\ & mehr');
   assert.ok(Math.abs(Date.parse(made.modified) - Date.now()) < 3_600_000, `a draft says when it was written: "${made.modified}"`);
   assert.equal((await sites('GET', `/pages/${made.id}`)).json.content, blocks);

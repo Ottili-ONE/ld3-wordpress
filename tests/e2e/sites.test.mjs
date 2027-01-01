@@ -218,9 +218,9 @@ test('the list of pages says what each page was made with', async () => {
   assert.equal(rows.get(post.id).type, 'post');
   assert.equal(rows.get(post.id).status, 'draft');
 
-  // A page builder page is readable, but nothing changes it.
+  // A page builder page is readable, but nothing changes it. An empty page can be filled, see build.test.mjs.
   await all([...cases.entries()], async ([at, [builder]]) => {
-    if (['blocks', 'classic'].includes(builder)) return;
+    if (['blocks', 'classic', 'empty'].includes(builder)) return;
     const before = await read(made[at].id);
     const answer = await save(made[at].id, { expected: before.hash, content: '<p>überschrieben</p>' });
     assert.equal(answer.status, 409, `case ${at}: ${answer.text.slice(0, 300)}`);
