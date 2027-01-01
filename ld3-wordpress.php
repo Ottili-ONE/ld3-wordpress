@@ -2,14 +2,14 @@
 /**
  * Plugin Name:       LD3 Connector
  * Plugin URI:        https://github.com/Ottili-ONE/ld3-wordpress
- * Description:       Connects this website to LD3 by Ottili ONE: publishing, SEO data and events from LD3, and the most important LD3 controls right here in WordPress.
+ * Description:       Connects this website to LD3 by Ottili: publishing, SEO data and events from LD3, and the most important LD3 controls right here in WordPress.
  * Version:           0.0.9
  * Requires at least: 6.2
  * Requires PHP:      7.4
- * Author:            Ottili ONE
- * Author URI:        https://github.com/Ottili-ONE
- * License:           GPLv2 or later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.txt
+ * Author:            Ottili
+ * Author URI:        https://ottili.one
+ * License:           Apache-2.0
+ * License URI:       https://www.apache.org/licenses/LICENSE-2.0
  * Text Domain:       ld3-connector
  * Domain Path:       /languages
  *
