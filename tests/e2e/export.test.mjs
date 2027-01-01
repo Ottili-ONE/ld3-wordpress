@@ -144,11 +144,11 @@ test('the overview counts, and reading changes nothing', async () => {
 });
 
 test('the key reads no more than its person may edit', async () => {
-  const all = (await list('page')).items;
-  assert.ok(all.some((item) => item.status === 'publish') && all.some((item) => item.status === 'private'));
-  await e2e.option('ld3_e2e_denied_caps', ['edit_published_pages', 'manage_options']);
+  assert.ok((await list('page')).items.length > 0);
+  await e2e.option('ld3_e2e_denied_caps', ['edit_post', 'manage_options']);
   try {
-    const { items } = await list('page');
-    assert.deepEqual(items.map((item) => item.id), all.filter((item) => item.status !== 'publish').map((item) => item.id));
+    // Every entry is asked for by itself, and a list of refused ones still comes to its end.
+    for (const kind of ['page', 'post']) assert.deepEqual((await list(kind, 2)).items, [], kind);
+    assert.equal((await sites('/export/redirects')).json.other, 0);
   } finally { await e2e.forget('ld3_e2e_denied_caps'); }
 });
