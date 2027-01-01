@@ -3,7 +3,7 @@ Contributors: Ottili-ONE
 Tags: ld3, ottili, publishing, seo, editorial
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 0.0.7
+Stable tag: 0.0.8
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
@@ -72,6 +72,9 @@ Rank Math prints no SEO data until its setup assistant is finished or skipped.
 Nothing. They stay as they are.
 
 == Changelog ==
+
+= 0.0.8 =
+* New: LD3 Sites can build new pages and posts here. They arrive as drafts of the block editor and go online only when somebody publishes them.
 
 = 0.0.7 =
 * New: LD3 Sites can move this website with the same access key. It reads pages, posts, drafts, private pages, menus, SEO texts and redirects and changes nothing here.

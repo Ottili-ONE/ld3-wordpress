@@ -51,8 +51,11 @@ LD3 Sites changes the pages of this website. It has its own key, created on the 
 | --- | --- |
 | `GET /` | Name, language, front page, theme, what the person may do |
 | `GET /pages`, `GET /pages/<id>` | Pages and posts with the builder they were made with; one page with its stored content and what visitors see |
-| `PUT /pages/<id>` | New content. `expected` is the SHA-256 the change is based on; if the page holds something else, the answer is 409 and nothing changes. Only for the block editor and classic pages |
+| `POST /pages` | A new page or post with title and content, always as a draft. `ref` is a UUID: asked twice with the same one, there is still one page |
+| `PUT /pages/<id>` | New content. `expected` is the SHA-256 the change is based on; if the page holds something else, the answer is 409 and nothing changes. Only for the block editor, classic and empty pages |
 | `POST /pages/<id>/preview` | An address that shows other content on the page for 15 minutes, without saving it |
+| `POST /pages/<id>/status` | `publish` or `draft`, for the content named by `expected`. The start page and the page with the posts stay online |
+| `POST /pages/<id>/trash` | Moves a page that LD3 Sites has made to the trash. Other pages are refused |
 | `GET /menus` | Menus as lists with parents |
 | `POST /media` | Adds an image to the media library |
 | `GET /export` | How much there is to move, and which content types and plugins LD3 Sites does not know |

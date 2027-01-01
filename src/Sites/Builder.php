@@ -6,6 +6,11 @@ defined( 'ABSPATH' ) || exit;
 /** With what was a page built? LD3 Sites changes only pages whose whole content is in the post itself. */
 final class Builder {
 
+	/** Can LD3 Sites change this page? An empty one holds nothing that could be lost. */
+	public static function editable( string $builder ): bool {
+		return in_array( $builder, array( 'blocks', 'classic', 'empty' ), true );
+	}
+
 	/** @return string blocks|classic|elementor|divi|siteorigin|other|empty */
 	public static function of( \WP_Post $post ): string {
 		if ( 'builder' === get_post_meta( $post->ID, '_elementor_edit_mode', true ) ) {
