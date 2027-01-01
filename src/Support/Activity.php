@@ -59,6 +59,8 @@ final class Activity {
 				return __( 'Page published by LD3 Sites', 'ld3-connector' );
 			case 'sites_page_offline':
 				return __( 'Page taken offline by LD3 Sites', 'ld3-connector' );
+			case 'sites_menu_changed':
+				return __( 'Page added to a menu by LD3 Sites', 'ld3-connector' );
 			case 'sites_page_trashed':
 				return __( 'Page moved to the trash by LD3 Sites', 'ld3-connector' );
 			case 'key_created':

@@ -966,6 +966,14 @@ msgid "WordPress does not accept this content from the connected person."
 msgstr ""
 
 #: src/Sites/Routes.php
+msgid "Only a published page can stand in a menu."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "This menu does not exist."
+msgstr ""
+
+#: src/Sites/Routes.php
 msgid "You are not allowed to upload files here."
 msgstr ""
 
@@ -1003,6 +1011,10 @@ msgstr ""
 
 #: src/Support/Activity.php
 msgid "Page taken offline by LD3 Sites"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Page added to a menu by LD3 Sites"
 msgstr ""
 
 #: src/Support/Activity.php

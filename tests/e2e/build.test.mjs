@@ -101,3 +101,28 @@ test('nobody gets more rights through the key, and nothing is stored in part', a
     assert.equal(all.some((page) => page.title.raw === title), false);
   });
 });
+
+test('a published page is added to a menu once, and the rest of the menu stays', async () => {
+  const made = await build({ title: 'Öfen & "Herde"' });
+  const add = (menu) => sites('POST', `/pages/${made.id}/menu`, { menu });
+  const classic = (await admin.call('POST', '/wp/v2/menus', { body: { name: `Oben ${randomUUID()}` } })).json;
+  const old = '<!-- wp:navigation-link {"label":"Alt \\u0026 gut","url":"https://example.com/?a=1\\u0026b=2","kind":"custom"} /-->';
+  const block = (await admin.call('POST', '/wp/v2/navigation', { body: { title: 'Kopf', status: 'publish', content: old } })).json;
+  const menus = [`menu-${classic.id}`, `navigation-${block.id}`];
+  for (const menu of menus) assert.equal((await add(menu)).json.code, 'ld3_page_not_public', 'a draft stays out');
+  const live = await sites('POST', `/pages/${made.id}/status`, { status: 'publish', expected: made.hash });
+  assert.equal(live.status, 200, live.text.slice(0, 300));
+  await without(['edit_theme_options'], async () => assert.equal((await add(menus[0])).status, 403));
+  // A classic menu shows the title the way WordPress prints it, with typographic quotes.
+  for (const menu of menus) {
+    for (let time = 0; time < 2; time += 1) {
+      const answer = await add(menu);
+      assert.equal(answer.status, 200, answer.text.slice(0, 500));
+      assert.deepEqual(answer.json.items.filter((item) => item.page_id === made.id).map((item) => [item.label, item.url, item.parent]), [[menu === menus[0] ? 'Öfen & “Herde”' : 'Öfen & "Herde"', live.json.url, 0]], menu);
+    }
+  }
+  const after = (await admin.call('GET', `/wp/v2/navigation/${block.id}?context=edit`)).json.content.raw;
+  assert.ok(after.startsWith(old + '\n\n<!-- wp:navigation-link {'), after);
+  assert.equal((await add('menu-999999')).json.code, 'ld3_menu_missing');
+  assert.equal((await add('irgendwas')).status, 400);
+});
