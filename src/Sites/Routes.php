@@ -70,6 +70,8 @@ final class Routes {
 				'posts_per_page' => 100,
 				'paged'          => (int) $request['page'],
 				'orderby'        => array( 'post_type' => 'ASC', 'menu_order' => 'ASC', 'ID' => 'ASC' ),
+				// Without this WordPress puts sticky posts before the pages and repeats them on the first part.
+				'ignore_sticky_posts' => true,
 			)
 		);
 		$rows  = array_filter( $query->posts, static function ( \WP_Post $post ): bool { return current_user_can( 'edit_post', $post->ID ); } );
@@ -109,8 +111,13 @@ final class Routes {
 		}
 		$before = array( 'post_content' => $post->post_content, 'post_title' => $post->post_title );
 		$wanted = array( 'post_content' => (string) $request['content'], 'post_title' => null === $request['title'] ? $post->post_title : (string) $request['title'] );
+		// Asked before writing, so the filtered version never goes online or into the revisions.
+		if ( ! self::accepted( $wanted['post_content'], $wanted['post_title'] ) ) {
+			return self::filtered();
+		}
 		wp_save_post_revision( $post->ID ); // The state before, also if it was written without a revision.
-		$done = wp_update_post( wp_slash( array( 'ID' => $post->ID ) + $wanted ), true );
+		// An empty template leaves the stored one alone. One the theme no longer has would fail the call after the write.
+		$done = wp_update_post( wp_slash( array( 'ID' => $post->ID, 'page_template' => '' ) + $wanted ), true );
 		if ( is_wp_error( $done ) ) {
 			return $done;
 		}
@@ -121,7 +128,7 @@ final class Routes {
 			global $wpdb;
 			$wpdb->update( $wpdb->posts, $before, array( 'ID' => $post->ID ) );
 			clean_post_cache( $post->ID );
-			return new \WP_Error( 'ld3_content_filtered', __( 'WordPress does not accept this content from the connected person.', 'ld3-connector' ), array( 'status' => 422 ) );
+			return self::filtered();
 		}
 		$this->activity->add( 'sites_page_saved', $after->post_title );
 		return $this->describe( $after );
@@ -130,10 +137,31 @@ final class Routes {
 	/** @return array|\WP_Error */
 	public function preview( \WP_REST_Request $request ) {
 		$post = $this->find( (int) $request['id'] );
-		return is_wp_error( $post ) ? $post : array(
-			'url'        => $this->preview->address( $post, (string) $request['content'], null === $request['title'] ? $post->post_title : (string) $request['title'] ),
+		if ( is_wp_error( $post ) ) {
+			return $post;
+		}
+		$title = null === $request['title'] ? $post->post_title : (string) $request['title'];
+		// A preview runs in the visitor's browser like the page itself, so it takes nothing a save would not.
+		if ( ! self::accepted( (string) $request['content'], $title ) ) {
+			return self::filtered();
+		}
+		return array(
+			'url'        => $this->preview->address( $post, (string) $request['content'], $title ),
 			'expires_in' => Preview::TTL,
 		);
+	}
+
+	/** Would WordPress store this as it is for the connected person? */
+	private static function accepted( string $content, string $title ): bool {
+		if ( current_user_can( 'unfiltered_html' ) ) {
+			return true;
+		}
+		return wp_unslash( apply_filters( 'content_save_pre', wp_slash( $content ) ) ) === $content // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- core's own filter.
+			&& wp_unslash( apply_filters( 'title_save_pre', wp_slash( $title ) ) ) === $title; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+	}
+
+	private static function filtered(): \WP_Error {
+		return new \WP_Error( 'ld3_content_filtered', __( 'WordPress does not accept this content from the connected person.', 'ld3-connector' ), array( 'status' => 422 ) );
 	}
 
 	/** The menus as trees, and the theme locations that show them. */
@@ -150,7 +178,7 @@ final class Routes {
 					'page_id' => 'post_type' === $item->type ? (int) $item->object_id : 0,
 				);
 			}
-			$menus[] = array( 'name' => $menu->name, 'locations' => array_keys( array_filter( get_nav_menu_locations(), static function ( $id ) use ( $menu ): bool { return (int) $id === $menu->term_id; } ) ), 'items' => $items );
+			$menus[] = array( 'name' => wp_specialchars_decode( $menu->name, ENT_QUOTES ), 'locations' => array_keys( array_filter( get_nav_menu_locations(), static function ( $id ) use ( $menu ): bool { return (int) $id === $menu->term_id; } ) ), 'items' => $items );
 		}
 		// Block themes keep their menus as posts.
 		foreach ( get_posts( array( 'post_type' => 'wp_navigation', 'post_status' => 'publish', 'numberposts' => 10 ) ) as $navigation ) {

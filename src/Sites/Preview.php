@@ -46,6 +46,7 @@ final class Preview {
 				$post->post_content = (string) $this->shown['content'];
 				$post->post_title   = (string) $this->shown['title'];
 				$post->post_status  = 'publish';
+				$post->post_password = ''; // Who has the address may edit the page; the password form would hide the preview.
 			}
 		}
 		return $posts;

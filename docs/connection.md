@@ -57,4 +57,4 @@ LD3 Sites changes the pages of this website. It has its own key, created on the 
 | `POST /media` | Adds an image to the media library |
 | `POST /disconnect` | Ends this key |
 
-Before every change WordPress keeps a revision. If WordPress would filter the content, because the person may not write this HTML, the page stays as it was and the answer is 422.
+Before every change WordPress keeps a revision. If WordPress would filter the content, because the person may not write this HTML, the page stays as it was and the answer is 422; a preview of such content is refused the same way.
