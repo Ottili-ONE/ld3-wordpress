@@ -1,12 +1,12 @@
 === LD3 Connector ===
-Contributors: Ottili-ONE
+Contributors: ottili-one
 Tags: ld3, ottili, publishing, seo, editorial
 Requires at least: 6.2
 Tested up to: 7.2
 Stable tag: 0.0.9
 Requires PHP: 7.4
-License: Apache 2.0
-License URI: https://www.gnu.org/licenses/gpl-2.0.txt
+License: Apache-2.0
+License URI: https://www.apache.org/licenses/LICENSE-2.0
 
 Connects this website to LD3 by Ottili ONE: publishing, SEO data and events from LD3, and the most important LD3 controls right here in WordPress.
 
