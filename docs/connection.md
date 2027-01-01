@@ -42,3 +42,19 @@ Routes under `<LD3>/wp-json/ld3/v1/connector`:
 
 * `define( 'LD3_CONNECTOR_ORIGIN', 'https://…' );` in `wp-config.php` fixes the address of LD3.
 * The filter `ld3_connector_capability` changes who may open the LD3 page (default `manage_options`).
+
+## LD3 Sites
+
+LD3 Sites changes the pages of this website. It has its own key, created on the LD3 page under "LD3 Sites", and sends it as `X-LD3-Sites-Token`. LD3 and LD3 Sites can be connected at the same time; ending one does not touch the other. This key opens only these routes, as the person who created it:
+
+| Route under `/wp-json/ld3/v1/sites` | |
+| --- | --- |
+| `GET /` | Name, language, front page, theme, what the person may do |
+| `GET /pages`, `GET /pages/<id>` | Pages and posts with the builder they were made with; one page with its stored content and what visitors see |
+| `PUT /pages/<id>` | New content. `expected` is the SHA-256 the change is based on; if the page holds something else, the answer is 409 and nothing changes. Only for the block editor and classic pages |
+| `POST /pages/<id>/preview` | An address that shows other content on the page for 15 minutes, without saving it |
+| `GET /menus` | Menus as lists with parents |
+| `POST /media` | Adds an image to the media library |
+| `POST /disconnect` | Ends this key |
+
+Before every change WordPress keeps a revision. If WordPress would filter the content, because the person may not write this HTML, the page stays as it was and the answer is 422.

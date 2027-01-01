@@ -8,6 +8,7 @@ use Ottili\LD3\Connector\Connect\Handshake;
 use Ottili\LD3\Connector\Connect\Link;
 use Ottili\LD3\Connector\Ld3\Control;
 use Ottili\LD3\Connector\Plugin;
+use Ottili\LD3\Connector\Sites\Access;
 use Ottili\LD3\Connector\Support\Activity;
 use Ottili\LD3\Connector\Support\Delivery_Meta;
 use Ottili\LD3\Connector\Support\Diagnostics;
@@ -38,11 +39,13 @@ final class Admin_Routes {
 	private $diagnostics;
 	/** @var Activity */
 	private $activity;
+	/** @var Access */
+	private $sites;
 
 	/** User-scoped first-run setup progress. */
 	const ONBOARDING_META = 'ld3_connector_onboarding';
 
-	public function __construct( Authenticator $auth, Settings $settings, Site_Key $keys, Link $link, Handshake $handshake, Control $control, Registry $bridges, Delivery_Meta $delivery, Diagnostics $diagnostics, Activity $activity ) {
+	public function __construct( Authenticator $auth, Settings $settings, Site_Key $keys, Link $link, Handshake $handshake, Control $control, Registry $bridges, Delivery_Meta $delivery, Diagnostics $diagnostics, Activity $activity, Access $sites ) {
 		$this->auth        = $auth;
 		$this->settings    = $settings;
 		$this->keys        = $keys;
@@ -53,6 +56,7 @@ final class Admin_Routes {
 		$this->delivery    = $delivery;
 		$this->diagnostics = $diagnostics;
 		$this->activity    = $activity;
+		$this->sites       = $sites;
 	}
 
 	public function register(): void {
@@ -116,6 +120,24 @@ final class Admin_Routes {
 				}
 				$this->activity->add( 'key_created' );
 				return array( 'site_url' => untrailingslashit( home_url() ), 'user' => 'ld3', 'key' => $key, 'state' => $this->state() );
+			}
+		);
+		$this->route(
+			'POST',
+			'/sites-key',
+			function (): array {
+				$key = $this->sites->issue( get_current_user_id() );
+				$this->activity->add( 'sites_key_created' );
+				return array( 'site_url' => untrailingslashit( home_url() ), 'key' => $key, 'state' => $this->state() );
+			}
+		);
+		$this->route(
+			'POST',
+			'/sites-key/end',
+			function (): array {
+				$this->sites->revoke();
+				$this->activity->add( 'sites_disconnected' );
+				return array( 'state' => $this->state() );
 			}
 		);
 		$this->route(
@@ -230,6 +252,7 @@ final class Admin_Routes {
 			'origin_fixed' => $this->settings->origin_is_fixed(),
 			'site_url'     => untrailingslashit( home_url() ),
 			'key'          => $this->keys->describe(),
+			'sites'        => $this->sites->describe(),
 			'link'         => $this->link->describe(),
 			'address'      => 'ok' === $address['state'] ? null : $address['text'],
 			'bridges'      => $this->bridges->describe(),

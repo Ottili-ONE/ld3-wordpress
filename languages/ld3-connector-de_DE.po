@@ -1001,3 +1001,71 @@ msgstr "Die SEO-Brücke ist ausgeschaltet. LD3 kann keine Titel und Beschreibung
 #: src/Support/Diagnostics.php
 msgid "No supported SEO plugin is active. LD3 needs one to publish articles with SEO texts: Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework."
 msgstr "Kein unterstütztes SEO-Plugin ist aktiv. LD3 braucht eines, um Artikel mit SEO-Texten zu veröffentlichen: Yoast SEO, Rank Math, All in One SEO, SEOPress oder The SEO Framework."
+
+#: src/Sites/Routes.php
+msgid "LD3 Sites"
+msgstr "LD3 Sites"
+
+#: src/Sites/Routes.php
+msgid "Key active"
+msgstr "Schlüssel aktiv"
+
+#: src/Sites/Routes.php
+msgid "With an access key you can change the pages of this website in LD3 Sites. Enter it there under \"Connect website\"."
+msgstr "Mit einem Zugriffsschlüssel änderst du die Seiten dieser Website in LD3 Sites. Trage ihn dort unter „Website verbinden“ ein."
+
+#: src/Sites/Routes.php
+msgid "Access key"
+msgstr "Zugriffsschlüssel"
+
+#: src/Sites/Routes.php
+msgid "Last access by LD3 Sites:"
+msgstr "Letzter Zugriff von LD3 Sites:"
+
+#: src/Sites/Routes.php
+msgid "End access"
+msgstr "Zugriff beenden"
+
+#: src/Sites/Routes.php
+msgid "LD3 Sites can no longer change this website with the current key. Your pages stay as they are."
+msgstr "LD3 Sites kann diese Website mit dem aktuellen Schlüssel nicht mehr ändern. Deine Seiten bleiben, wie sie sind."
+
+#: src/Sites/Routes.php
+msgid "Access key for LD3 Sites created"
+msgstr "Zugriffsschlüssel für LD3 Sites erstellt"
+
+#: src/Sites/Routes.php
+msgid "Access of LD3 Sites ended"
+msgstr "Zugriff von LD3 Sites beendet"
+
+#: src/Sites/Routes.php
+msgid "Page changed by LD3 Sites"
+msgstr "Seite durch LD3 Sites geändert"
+
+#: src/Sites/Routes.php
+msgid "This page was made with a page builder and cannot be changed here."
+msgstr "Diese Seite wurde mit einem Page-Builder erstellt und kann hier nicht geändert werden."
+
+#: src/Sites/Routes.php
+msgid "You are not allowed to publish here."
+msgstr "Du darfst hier nicht veröffentlichen."
+
+#: src/Sites/Routes.php
+msgid "The page has been changed in the meantime."
+msgstr "Die Seite wurde in der Zwischenzeit geändert."
+
+#: src/Sites/Routes.php
+msgid "WordPress does not accept this content from the connected person."
+msgstr "WordPress nimmt diesen Inhalt von der verbundenen Person nicht an."
+
+#: src/Sites/Routes.php
+msgid "You are not allowed to upload files here."
+msgstr "Du darfst hier keine Dateien hochladen."
+
+#: src/Sites/Routes.php
+msgid "This is not an image that can be used here."
+msgstr "Dieses Bild kann hier nicht verwendet werden."
+
+#: src/Sites/Routes.php
+msgid "This page does not exist."
+msgstr "Diese Seite gibt es nicht."
