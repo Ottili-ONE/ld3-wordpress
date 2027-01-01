@@ -17,11 +17,14 @@ final class Routes {
 	private $preview;
 	/** @var Activity */
 	private $activity;
+	/** @var Export */
+	private $export;
 
-	public function __construct( Access $access, Preview $preview, Activity $activity ) {
+	public function __construct( Access $access, Preview $preview, Activity $activity, Export $export ) {
 		$this->access   = $access;
 		$this->preview  = $preview;
 		$this->activity = $activity;
+		$this->export   = $export;
 	}
 
 	public function register(): void {
@@ -34,6 +37,17 @@ final class Routes {
 		$this->route( 'POST', $page . '/preview', array( $this, 'preview' ), array( 'content' => $text, 'title' => array( 'type' => 'string' ) ) );
 		$this->route( 'GET', '/menus', array( $this, 'menus' ) );
 		$this->route( 'POST', '/media', array( $this, 'media' ), array( 'name' => $text, 'alt' => array( 'type' => 'string', 'default' => '' ), 'data' => $text ) );
+		$part = array(
+			'after' => array( 'type' => 'integer', 'default' => 0, 'minimum' => 0 ),
+			'limit' => array( 'type' => 'integer', 'default' => 50, 'minimum' => 1, 'maximum' => 200 ),
+			// Without the work of page builders and shortcodes, for a page that breaks the answer otherwise.
+			'plain' => array( 'type' => 'boolean', 'default' => false ),
+		);
+		$this->route( 'GET', '/export', array( $this->export, 'overview' ) );
+		$this->route( 'GET', '/export/(?P<kind>page|post)', array( $this->export, 'entries' ), $part );
+		$this->route( 'GET', '/export/(?P<kind>category|tag)', array( $this->export, 'terms' ), $part );
+		$this->route( 'GET', '/export/media', array( $this->export, 'media' ), $part );
+		$this->route( 'GET', '/export/redirects', array( $this->export, 'redirects' ) );
 		$this->route(
 			'POST',
 			'/disconnect',
@@ -86,7 +100,7 @@ final class Routes {
 		}
 		return $this->describe( $post ) + array(
 			'content'    => $post->post_content,
-			'rendered'   => $this->rendered( $post ),
+			'rendered'   => self::rendered( $post ),
 			'excerpt'    => $post->post_excerpt,
 			'image'      => (string) get_the_post_thumbnail_url( $post, 'full' ),
 			'categories' => wp_get_post_terms( $post->ID, 'category', array( 'fields' => 'names' ) ),
@@ -260,18 +274,24 @@ final class Routes {
 	}
 
 	/** What a visitor sees as the content of the page, also for page builders. */
-	private function rendered( \WP_Post $post ): string {
+	public static function rendered( \WP_Post $post ): string {
 		$before          = $GLOBALS['post'] ?? null;
 		$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- builders look here, put back below.
 		setup_postdata( $post );
+		$level = ob_get_level();
 		ob_start();
-		$html = (string) apply_filters( 'the_content', $post->post_content );
-		ob_end_clean();
-		$GLOBALS['post'] = $before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
-		if ( $before instanceof \WP_Post ) {
-			setup_postdata( $before );
+		try {
+			return (string) apply_filters( 'the_content', $post->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+		} finally {
+			// Also when a shortcode of another plugin fails half-way.
+			while ( ob_get_level() > $level ) {
+				ob_end_clean();
+			}
+			$GLOBALS['post'] = $before; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+			if ( $before instanceof \WP_Post ) {
+				setup_postdata( $before );
+			}
 		}
-		return $html;
 	}
 
 	/** @return \WP_Post|\WP_Error */

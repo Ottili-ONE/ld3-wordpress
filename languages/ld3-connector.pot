@@ -134,7 +134,7 @@ msgid "Key active"
 msgstr ""
 
 #: src/Admin/Texts.php
-msgid "With an access key you can change the pages of this website in LD3 Sites. Enter it there under \"Connect website\"."
+msgid "With an access key you can change the pages of this website in LD3 Sites, or move the whole website there. Enter it there under \"Connect website\" or \"Move from WordPress\". A move only reads here."
 msgstr ""
 
 #: src/Admin/Texts.php
@@ -971,6 +971,10 @@ msgstr ""
 
 #: src/Support/Activity.php
 msgid "Access of LD3 Sites ended"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Website read by LD3 Sites for a move"
 msgstr ""
 
 #: src/Support/Activity.php

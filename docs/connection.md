@@ -55,6 +55,12 @@ LD3 Sites changes the pages of this website. It has its own key, created on the 
 | `POST /pages/<id>/preview` | An address that shows other content on the page for 15 minutes, without saving it |
 | `GET /menus` | Menus as lists with parents |
 | `POST /media` | Adds an image to the media library |
+| `GET /export` | How much there is to move, and which content types and plugins LD3 Sites does not know |
+| `GET /export/page`, `/export/post` | Pages or posts with what visitors see, status, categories, tags and SEO texts, also drafts and private ones |
+| `GET /export/media`, `/export/category`, `/export/tag` | Media library and terms |
+| `GET /export/redirects` | Redirects of Redirection and Rank Math, and the former addresses of posts |
 | `POST /disconnect` | Ends this key |
+
+The export lists go by ID: `after` says where to go on, `limit` how many at most. The answer holds `items` and `next`, which is null at the end. A list ends early when page builders take longer than 8 seconds. With `plain=1` a page comes without shortcodes, for one that breaks the answer otherwise. Redirects of plugins are shown only to somebody who may manage the website.
 
 Before every change WordPress keeps a revision. If WordPress would filter the content, because the person may not write this HTML, the page stays as it was and the answer is 422; a preview of such content is refused the same way.

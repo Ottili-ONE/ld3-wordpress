@@ -190,3 +190,15 @@ add_action( 'init', static function (): void {
 		register_taxonomy_for_object_type( 'post_tag', 'tribe_events' );
 	}
 }, 99 );
+
+// What a broken third-party plugin does to a page. Only for LD3 Sites: WordPress's own interface would answer with 500.
+add_shortcode(
+	'ld3_e2e_broken',
+	static function (): string {
+		if ( false === strpos( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), '/ld3/v1/sites' ) ) {
+			return '';
+		}
+		ob_start();
+		throw new RuntimeException( 'broken shortcode' );
+	}
+);

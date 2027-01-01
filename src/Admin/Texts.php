@@ -28,7 +28,7 @@ final class Texts {
 			'key.once'               => __( 'The key is shown only now. If you lose it, simply create a new one.', 'ld3-connector' ),
 			'sites.title'            => __( 'LD3 Sites', 'ld3-connector' ),
 			'sites.active'           => __( 'Key active', 'ld3-connector' ),
-			'sites.intro'            => __( 'With an access key you can change the pages of this website in LD3 Sites. Enter it there under "Connect website".', 'ld3-connector' ),
+			'sites.intro'            => __( 'With an access key you can change the pages of this website in LD3 Sites, or move the whole website there. Enter it there under "Connect website" or "Move from WordPress". A move only reads here.', 'ld3-connector' ),
 			'sites.key'              => __( 'Access key', 'ld3-connector' ),
 			'sites.used'             => __( 'Last access by LD3 Sites:', 'ld3-connector' ),
 			'sites.end'              => __( 'End access', 'ld3-connector' ),

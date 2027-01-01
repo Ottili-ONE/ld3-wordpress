@@ -20,6 +20,7 @@ use Ottili\LD3\Connector\Rest\Bridge_Routes;
 use Ottili\LD3\Connector\Rest\Connection_Routes;
 use Ottili\LD3\Connector\Rest\Content_Routes;
 use Ottili\LD3\Connector\Sites\Access;
+use Ottili\LD3\Connector\Sites\Export;
 use Ottili\LD3\Connector\Sites\Preview;
 use Ottili\LD3\Connector\Sites\Routes;
 use Ottili\LD3\Connector\Support\Activity;
@@ -133,7 +134,7 @@ final class Plugin {
 		( new Connection_Routes( $this->auth, $this->handshake, $this->keys, $this->link, $this->activity ) )->register();
 		( new Content_Routes( $this->bridges, $this->delivery, $this->diagnostics ) )->register();
 		( new Bridge_Routes( $this->bridges ) )->register();
-		( new Routes( $this->sites, $this->preview, $this->activity ) )->register();
+		( new Routes( $this->sites, $this->preview, $this->activity, new Export( $this->bridges, $this->activity ) ) )->register();
 		( new Admin_Routes( $this->auth, $this->settings, $this->keys, $this->link, $this->handshake, $this->control, $this->bridges, $this->delivery, $this->diagnostics, $this->activity, $this->sites ) )->register();
 		foreach ( $this->bridges->all() as $bridge ) {
 			if ( $this->bridges->is_enabled( $bridge->id() ) ) {
