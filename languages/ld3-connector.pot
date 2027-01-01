@@ -126,6 +126,34 @@ msgid "The key is shown only now. If you lose it, simply create a new one."
 msgstr ""
 
 #: src/Admin/Texts.php
+msgid "LD3 Sites"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Key active"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "With an access key you can change the pages of this website in LD3 Sites. Enter it there under \"Connect website\"."
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Access key"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "Last access by LD3 Sites:"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "End access"
+msgstr ""
+
+#: src/Admin/Texts.php
+msgid "LD3 Sites can no longer change this website with the current key. Your pages stay as they are."
+msgstr ""
+
+#: src/Admin/Texts.php
 msgid "Copy"
 msgstr ""
 
@@ -905,8 +933,48 @@ msgstr ""
 msgid "More than one post belongs to this LD3 article. Please remove the extra one first."
 msgstr ""
 
+#: src/Sites/Routes.php
+msgid "This page was made with a page builder and cannot be changed here."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "You are not allowed to publish here."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "The page has been changed in the meantime."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "WordPress does not accept this content from the connected person."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "You are not allowed to upload files here."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "This is not an image that can be used here."
+msgstr ""
+
+#: src/Sites/Routes.php
+msgid "This page does not exist."
+msgstr ""
+
 #: src/Support/Activity.php
 msgid "Connection started"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Access key for LD3 Sites created"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Access of LD3 Sites ended"
+msgstr ""
+
+#: src/Support/Activity.php
+msgid "Page changed by LD3 Sites"
 msgstr ""
 
 #: src/Support/Activity.php

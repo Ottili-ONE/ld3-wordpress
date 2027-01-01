@@ -73,6 +73,38 @@
 		);
 	}
 
+	/** LD3 Sites has its own key, next to the connection with LD3. */
+	function SitesAccess( props ) {
+		var action = useAction();
+		var asking = useState( '' );
+		var issued = useState( null );
+		var now = props.state.sites;
+		function run( path ) {
+			action.run( function () { return api( 'POST', path ); } ).then( function ( answer ) {
+				asking[ 1 ]( '' );
+				if ( answer ) { issued[ 1 ]( answer.key ? answer : null ); props.setState( answer.state ); }
+			} );
+		}
+		return el( Card, { title: t( 'sites.title' ), className: 'ld3-sites', aside: now ? el( Badge, { tone: 'ok' }, t( 'sites.active' ) ) : null },
+			el( 'p', null, t( 'sites.intro' ) ),
+			el( Message, { text: action.error } ),
+			issued[ 0 ] ? el( 'div', null,
+				el( CopyRow, { id: 'ld3-sites-site', label: t( 'key.site' ), value: issued[ 0 ].site_url } ),
+				el( CopyRow, { id: 'ld3-sites-key', label: t( 'sites.key' ), value: issued[ 0 ].key } ),
+				el( 'p', { className: 'ld3-muted' }, t( 'key.once' ) )
+			) : null,
+			now && now.last_used_at ? el( 'p', { className: 'ld3-muted' }, t( 'sites.used' ) + ' ' + when( now.last_used_at ) ) : null,
+			el( 'div', { className: 'ld3-actions' },
+				el( C.Button, { variant: 'secondary', isBusy: action.busy, disabled: action.busy, onClick: function () { if ( now ) { asking[ 1 ]( 'replace' ); } else { run( '/sites-key' ); } }, __next40pxDefaultSize: true }, t( 'key.create' ) ),
+				now ? el( C.Button, { variant: 'tertiary', isDestructive: true, disabled: action.busy, onClick: function () { asking[ 1 ]( 'end' ); } }, t( 'sites.end' ) ) : null
+			),
+			asking[ 0 ] ? el( Confirm, {
+				title: t( 'replace' === asking[ 0 ] ? 'key.replace.title' : 'sites.end' ), text: t( 'sites.end.text' ), button: t( 'replace' === asking[ 0 ] ? 'key.create' : 'sites.end' ), busy: action.busy,
+				onCancel: function () { asking[ 1 ]( '' ); }, onConfirm: function () { run( 'replace' === asking[ 0 ] ? '/sites-key' : '/sites-key/end' ); }
+			} ) : null
+		);
+	}
+
 	function ConnectButton( props ) {
 		var action = useAction();
 		var origin = useState( props.state.origin );
@@ -778,7 +810,7 @@
 				setState: onBridgeState,
 				live: live,
 				onCompleted: onCompleted
-			} ) );
+			} ), el( SitesAccess, { state: now, setState: state[ 1 ] } ) );
 		}
 		var views = {
 			overview: function () { return el( Overview, { state: now, live: live } ); },
@@ -792,7 +824,8 @@
 		return el( 'div', null, top,
 			linked && ! now.link.readable ? el( Message, { text: t( 'status.unreadable' ) } ) : null,
 			el( Header, { state: now } ),
-			el( C.TabPanel, { key: linked ? 'linked' : 'key', className: 'ld3-tabs', initialTabName: linked && ! now.link.readable ? 'connection' : tabs[ 0 ], tabs: tabs.map( function ( name ) { return { name: name, title: t( 'tab.' + ( name === 'posts' ? 'overview' : name ) ) }; } ) }, function ( tab ) { return views[ tab.name ](); } )
+			el( C.TabPanel, { key: linked ? 'linked' : 'key', className: 'ld3-tabs', initialTabName: linked && ! now.link.readable ? 'connection' : tabs[ 0 ], tabs: tabs.map( function ( name ) { return { name: name, title: t( 'tab.' + ( name === 'posts' ? 'overview' : name ) ) }; } ) }, function ( tab ) { return views[ tab.name ](); } ),
+			el( SitesAccess, { state: now, setState: state[ 1 ] } )
 		);
 	}
 	wp.element.createRoot( document.getElementById( 'ld3-app' ) ).render( el( App ) );

@@ -19,6 +19,9 @@ use Ottili\LD3\Connector\Rest\Admin_Routes;
 use Ottili\LD3\Connector\Rest\Bridge_Routes;
 use Ottili\LD3\Connector\Rest\Connection_Routes;
 use Ottili\LD3\Connector\Rest\Content_Routes;
+use Ottili\LD3\Connector\Sites\Access;
+use Ottili\LD3\Connector\Sites\Preview;
+use Ottili\LD3\Connector\Sites\Routes;
 use Ottili\LD3\Connector\Support\Activity;
 use Ottili\LD3\Connector\Support\Delivery_Meta;
 use Ottili\LD3\Connector\Support\Diagnostics;
@@ -58,6 +61,10 @@ final class Plugin {
 	private $delivery;
 	/** @var Diagnostics */
 	private $diagnostics;
+	/** @var Access */
+	private $sites;
+	/** @var Preview */
+	private $preview;
 
 	public static function instance(): self {
 		if ( null === self::$instance ) {
@@ -71,6 +78,8 @@ final class Plugin {
 		$this->activity    = new Activity();
 		$this->keys        = new Site_Key();
 		$this->auth        = new Authenticator( $this->keys );
+		$this->sites       = new Access();
+		$this->preview     = new Preview();
 		$this->link        = new Link();
 		$this->client      = new Client( $this->settings, $this->link );
 		$this->handshake   = new Handshake( $this->settings, $this->keys, $this->link, $this->client, $this->activity );
@@ -88,6 +97,8 @@ final class Plugin {
 
 		( new Upgrade( $this->settings ) )->run();
 		$this->auth->register();
+		$this->sites->register();
+		$this->preview->register();
 		$this->delivery->register();
 
 		$this->bridges->add( new Seo_Bridge() );
@@ -122,7 +133,8 @@ final class Plugin {
 		( new Connection_Routes( $this->auth, $this->handshake, $this->keys, $this->link, $this->activity ) )->register();
 		( new Content_Routes( $this->bridges, $this->delivery, $this->diagnostics ) )->register();
 		( new Bridge_Routes( $this->bridges ) )->register();
-		( new Admin_Routes( $this->auth, $this->settings, $this->keys, $this->link, $this->handshake, $this->control, $this->bridges, $this->delivery, $this->diagnostics, $this->activity ) )->register();
+		( new Routes( $this->sites, $this->preview, $this->activity ) )->register();
+		( new Admin_Routes( $this->auth, $this->settings, $this->keys, $this->link, $this->handshake, $this->control, $this->bridges, $this->delivery, $this->diagnostics, $this->activity, $this->sites ) )->register();
 		foreach ( $this->bridges->all() as $bridge ) {
 			if ( $this->bridges->is_enabled( $bridge->id() ) ) {
 				$bridge->register_routes();

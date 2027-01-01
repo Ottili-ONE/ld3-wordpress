@@ -3,7 +3,7 @@ Contributors: Ottili-ONE
 Tags: ld3, ottili, publishing, seo, editorial
 Requires at least: 6.2
 Tested up to: 7.2
-Stable tag: 0.0.5
+Stable tag: 0.0.6
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.txt
@@ -24,6 +24,7 @@ LD3 writes articles, has them reviewed and publishes them. This plugin connects 
 * Switch the autopilot of a project on and off.
 * See which posts came from LD3, in the list of posts and in the editor.
 * Check the connection and see what happened.
+* Create an access key for LD3 Sites, which changes the pages of this website. It works next to the connection with LD3.
 
 Reviewing and releasing an article stays in LD3.
 
@@ -41,6 +42,7 @@ Each of these bridges can be switched off. Other plugins can add their own, see 
 * The key works for posts, pages, media, categories, tags, comments and a few site settings, and nothing else. It can never delete a post, page or picture, whatever the person who connected the website may do. Moderating comments in LD3 can move a comment to the trash.
 * Every action is also checked against the WordPress permissions of that person.
 * The access to LD3 is stored encrypted and never reaches the browser.
+* LD3 Sites has a separate key that opens only its own routes, as the person who created it. It changes block editor and classic pages, not pages made with a page builder.
 * From WordPress, LD3 only does what the person who approved the connection may do in LD3, and only while that person is signed in there.
 
 == Installation ==
@@ -70,6 +72,9 @@ Rank Math prints no SEO data until its setup assistant is finished or skipped.
 Nothing. They stay as they are.
 
 == Changelog ==
+
+= 0.0.6 =
+* New: LD3 Sites can connect with its own access key. It reads pages, posts and menus, changes block editor and classic pages (WordPress keeps a revision), shows previews without saving and adds images to the media library.
 
 = 0.0.5 =
 * Alpha release of the rebuilt LD3 Connector.
